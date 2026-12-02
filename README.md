@@ -112,5 +112,5 @@ for the Orin Nano softmax the SmolVLA kernel started from.
 
 ## License
 
-Code: MIT. Weights and exported bundles keep their upstream licenses (GR00T N1.6: NVIDIA
+Code: Apache-2.0 (see `LICENSE`); `bench/aot/smolvla/vendor/LICENSE.triton-kernel-lab` (MIT) covers the adapted kernel. Weights and exported bundles keep their upstream licenses (GR00T N1.6: NVIDIA
 One-Way Noncommercial License; N1.7: NVIDIA License with a non-commercial use limitation).
