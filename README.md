@@ -74,9 +74,10 @@ git clone https://github.com/eetmie/jetson-orin-nano-vla && cd jetson-orin-nano-
 The same command runs the experimental world-action-model bundles from [scripts/wam](scripts/wam/README.md).
 The first run builds the engines for that bundle (5-15 minutes) and caches them; later
 runs start in seconds. A build stops if the board passes 7.5 GB in use, before it can
-freeze. For numbers comparable to the table, run `./tune-board.sh` first:
-it sets MAXN_SUPER and pins the clocks, then offers to keep them pinned at every boot
-and to boot without the desktop. It changes nothing else.
+freeze. For numbers comparable to the table, run `./tune-board.sh` first: it sets MAXN_SUPER,
+makes sure the GPU really got it, and pins the clocks. `./tune-board.sh --experimental-l2` is a
+faster, unofficial mode. Details, and board quirks worth knowing before comparing numbers:
+[docs/board.md](docs/board.md).
 
 | `run.sh` option | |
 |---|---|

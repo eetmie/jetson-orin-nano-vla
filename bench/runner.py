@@ -182,6 +182,11 @@ def collect_env() -> dict:
             env[key] = p.read_text().strip().splitlines()[0]
     # Power mode and clock pinning change every number in this repo, so record them.
     env["nvpmodel"] = sh("nvpmodel", "-q")
+    # `nvpmodel -q` is the saved mode; the GPU power masks are what this boot applied
+    # (tune-board.sh), and the boot id groups runs taken on the same boot.
+    env["nvpmodel_service"] = sh("systemctl", "show", "-p", "Result", "--value", "nvpmodel")
+    env["gpu_pg_mask"] = {m: sh("cat", f"/sys/devices/platform/gpu.0/{m}_pg_mask") for m in ("tpc", "fbp")}
+    env["boot_id"] = sh("cat", "/proc/sys/kernel/random/boot_id")
     env["jetson_clocks"] = (
         sh("sudo", "-n", "jetson_clocks", "--show")
         or sh("jetson_clocks", "--show"))

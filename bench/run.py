@@ -303,6 +303,27 @@ def execute(name: str, command: list[str], log: Path, cache: Path, guard: bool =
         raise SystemExit(f"{name} failed; full log: {log}")
 
 
+def unapplied_masks(conf: Path = Path("/etc/nvpmodel.conf"),
+                    gpu: Path = Path("/sys/devices/platform/gpu.0")) -> list[str]:
+    """MAXN_SUPER's GPU power masks this boot did not get, e.g. ["tpc_pg_mask 0, want 240"]."""
+    try:
+        section = conf.read_text().split("NAME=MAXN_SUPER", 1)[1].split("\n<", 1)[0]
+    except (OSError, IndexError):
+        return []
+    wrong = []
+    for line in section.splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[1] in ("TPC_PG_MASK", "FBP_PG_MASK"):
+            name = parts[1].lower()
+            try:
+                have = (gpu / name).read_text().strip()
+            except OSError:
+                continue
+            if have != parts[2]:
+                wrong.append(f"{name} {have}, want {parts[2]}")
+    return wrong
+
+
 def power_mode_note() -> None:
     try:
         mode = subprocess.run(["nvpmodel", "-q"], capture_output=True, text=True, timeout=5).stdout
@@ -311,7 +332,9 @@ def power_mode_note() -> None:
     if "MAXN_SUPER" not in mode:
         print("note: the published numbers use MAXN_SUPER with pinned clocks (./tune-board.sh); this board is in "
               + (mode.splitlines()[0].split(":")[-1].strip() if mode else "an unknown mode"))
-
+    elif wrong := unapplied_masks():
+        print(f"WARNING: MAXN_SUPER is not fully applied this boot ({'; '.join(wrong)}); the GPU was "
+              "opened before nvpmodel. Numbers will not match the tables: run ./tune-board.sh and reboot.")
 
 
 def summarize(result: Path) -> bool:

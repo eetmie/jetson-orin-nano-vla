@@ -152,5 +152,19 @@ class SummaryTests(unittest.TestCase):
             self.assertTrue(run.summarize(out))
 
 
+class PowerMaskTests(unittest.TestCase):
+    def test_reports_masks_the_boot_did_not_apply(self):
+        conf = ("< POWER_MODEL ID=1 NAME=25W >\nTPC_POWER_GATING TPC_PG_MASK 1\n"
+                "< POWER_MODEL ID=2 NAME=MAXN_SUPER >\nFBP_POWER_GATING FBP_PG_MASK 2\n"
+                "TPC_POWER_GATING TPC_PG_MASK 240\n< PM_CONFIG DEFAULT=1 >\n")
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "conf").write_text(conf)
+            (Path(d) / "tpc_pg_mask").write_text("0\n")
+            (Path(d) / "fbp_pg_mask").write_text("2\n")
+            self.assertEqual(run.unapplied_masks(Path(d) / "conf", Path(d)), ["tpc_pg_mask 0, want 240"])
+            (Path(d) / "tpc_pg_mask").write_text("240\n")
+            self.assertEqual(run.unapplied_masks(Path(d) / "conf", Path(d)), [])
+
+
 if __name__ == "__main__":
     unittest.main()
