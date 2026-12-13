@@ -30,12 +30,16 @@ passed stock-policy parity and 30-second runs on the Orin Nano. Triton patches a
 
 ## World-action models
 
-Mostly untested, experimental. [Benchmark scripts](scripts/wam/)
+Mostly untested, experimental. See the [WAM notes](scripts/wam/README.md). Parity is the fixture chunk against the
+stock FP32 policy (cosine 0.9999, every action within 1 % of range).
 
-| model | checkpoint | cameras | p50 | rate | RAM in use |
-|---|---|---:|---:|---:|---:|
-| [LaWAM LIBERO](results/lawam-libero-poc.json) | [`jialei02/lawam-libero-sft-lerobot`](https://huggingface.co/jialei02/lawam-libero-sft-lerobot) | 2 | 216.45 ms | 4.60 Hz | 4.27 GB |
-| [Cosmos3-Edge LIBERO](results/cosmos3-edge-libero-poc.json) | [`lerobot/Cosmos3-Edge-Policy-LIBERO`](https://huggingface.co/lerobot/Cosmos3-Edge-Policy-LIBERO) | 2 | 4097.78 ms | 0.24 Hz | 3.77 GB |
+| model | checkpoint | cameras | p50 | rate | RAM in use | note |
+|---|---|---:|---:|---:|---:|---|
+| [LaWAM LIBERO](results/lawam-libero-poc.json) | [`jialei02/lawam-libero-sft-lerobot`](https://huggingface.co/jialei02/lawam-libero-sft-lerobot) | 2 | 179.60 ms | 5.57 Hz | 4.28 GB |
+| [FAR LIBERO](results/far-libero-poc.json) | [`haodongli/FAR`](https://huggingface.co/haodongli/FAR) I-JEPA-H | 2 | 76.06 ms | 13.12 Hz | 2.80 GB |
+| [LeWAM RoboTwin](results/lewam-robotwin-poc.json) | [`XuejiFang/LeWAM`](https://huggingface.co/XuejiFang/LeWAM) | 3 | 152.28 ms | 6.57 Hz | 3.23 GB | parity 3.0 % of range |
+| [Light-WAM LIBERO-Goal](results/lightwam-libero-poc.json) | [`l1ziang/lightwam-checkpoints`](https://huggingface.co/l1ziang/lightwam-checkpoints) Wan2.1 | 2 | 301.26 ms | 3.32 Hz | 3.92 GB |
+| [Cosmos3-Edge LIBERO](results/cosmos3-edge-libero-poc.json) | [`lerobot/Cosmos3-Edge-Policy-LIBERO`](https://huggingface.co/lerobot/Cosmos3-Edge-Policy-LIBERO) | 2 | 3246.74 ms | 0.31 Hz | 4.00 GB |
 
 ## Use
 

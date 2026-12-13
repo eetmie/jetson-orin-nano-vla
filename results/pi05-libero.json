@@ -159,6 +159,11 @@
     "refit_load_s": 17.2,
     "fixture_parity": {
       "status": "PASS",
+      "cosine": 0.9999993194435762,
+      "max_abs": 0.00199282169342041,
+      "mean_abs": 0.00013513160272751178,
+      "max_pct_range": 0.11893995520879379,
+      "reference": "the bundle's FP16 PyTorch reference, normalized chunk",
       "gate": "full normalized chunk vs the bundle's FP16 PyTorch reference: cosine >= 0.99999 and max |diff| <= 0.005",
       "fixtures": 5,
       "worst": {

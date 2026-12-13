@@ -178,10 +178,14 @@
     },
     "fixture_parity": {
       "status": "PASS",
+      "cosine": 0.9999999444363569,
+      "max_abs": 0.0020825862884521484,
+      "mean_abs": 0.00043353099181937674,
+      "max_pct_range": 0.018612385011257775,
       "threshold": 0.999,
       "max_pct_range_threshold": 1.0,
+      "reference": "native LeRobot 0.6.1 EVO1, FP32 cpu",
       "input_ids_match": true,
-      "source": "native LeRobot 0.6.1 EVO1, FP32 cpu",
       "reports": {
         "action": {
           "cosine": 0.999999957662454,

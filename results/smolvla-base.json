@@ -160,10 +160,14 @@
     "engines_built_this_load_s": {},
     "fixture_parity": {
       "status": "PASS",
+      "cosine": 0.9999990550192052,
+      "max_abs": 0.003941327333450317,
+      "mean_abs": 0.00025018426960741634,
+      "max_pct_range": 0.12762707236086063,
       "threshold": 0.999,
       "max_pct_range_threshold": 1.0,
+      "reference": "stock LeRobot SmolVLAPolicy, float32 on the CPU",
       "input_ids_match": true,
-      "source": "stock LeRobot SmolVLAPolicy, float32 on the CPU",
       "reports": {
         "action": {
           "cosine": 0.9999993942997166,

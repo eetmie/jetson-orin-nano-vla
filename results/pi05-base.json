@@ -160,6 +160,11 @@
     "refit_load_s": 14.5,
     "fixture_parity": {
       "status": "PASS",
+      "cosine": 0.999991841033212,
+      "max_abs": 0.010134603828191757,
+      "mean_abs": 0.000455465546447158,
+      "max_pct_range": 0.626271656372481,
+      "reference": "stock FP32 LeRobot policy, normalized chunk",
       "gate": "board prompt == LeRobot tokenizer, and the full normalized chunk vs the stock FP32 policy: cosine >= 0.99998, max |diff| <= 1 % of range, mean |diff| <= 2x the bundle's FP16 split reference's",
       "fixtures": 3,
       "worst": {

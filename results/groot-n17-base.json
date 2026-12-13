@@ -184,9 +184,13 @@
     "engines_built_this_load_s": {},
     "fixture_parity": {
       "status": "PASS",
+      "cosine": 0.9999999814468294,
+      "max_abs": 0.0011320710182189941,
+      "mean_abs": 0.0001672620697222142,
+      "max_pct_range": 0.013116848948486316,
       "threshold": 0.999,
       "max_pct_range_threshold": 1.0,
-      "source": "stock PyTorch float32",
+      "reference": "stock PyTorch float32",
       "reports": {
         "action": {
           "cosine": 0.9999999830405695,
