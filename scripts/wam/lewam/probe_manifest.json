@@ -1,0 +1,70 @@
+{
+  "checkpoint": "XuejiFang/LeWAM",
+  "checkpoint_file": "predictor/diffusion_pytorch_model.safetensors",
+  "checkpoint_revision": "c114288913e32d84f069b77cd4fef2ec20ce436d",
+  "checkpoint_sha256": "74fe5d50efeca7af3ffe541fc38609e9370286ba9d57ba365a2ad8a4bc17be1b",
+  "encoder": "facebook/ijepa_vith14_22k",
+  "encoder_revision": "ba3c4513ca2b0f0c010f80ae2265b3dbe1083039",
+  "encoder_sha256": "a4f270231ec442c39788b175a982d7fae0b0ede990271604ec0e8ef6989ff478",
+  "source": "XuejiFang/LeWAM 290458796c2e0725b71cc191b93531a177f97ca7",
+  "transformers_version": "5.22.2",
+  "diffusers_version": "0.39.0",
+  "task_id": 0,
+  "task": "adjust_bottle",
+  "rgb_views": 3,
+  "resolution": [
+    240,
+    320
+  ],
+  "action_shape": [
+    32,
+    14
+  ],
+  "flow_steps": 10,
+  "files": {
+    "enc0.onnx": {
+      "bytes": 318034386,
+      "sha256": "4a1aab6416d1a5b3a12cbe516ee89b0c1cbeb3bd4d7dbaa67bd658ee3d1b5235"
+    },
+    "enc1.onnx": {
+      "bytes": 315117771,
+      "sha256": "da5b63220c23370ef32b422d0b452b6c7dda65d065725f935c02fe0310f1453d"
+    },
+    "enc2.onnx": {
+      "bytes": 315117771,
+      "sha256": "91210618613a810c3fa3837213371a9ff99d78173877d3766913a7eae55a197c"
+    },
+    "enc3.onnx": {
+      "bytes": 341372351,
+      "sha256": "eae9e37e9fcb8ff4a3f6a3a6628ee8d3f2a8ab60981a79e75276771564048996"
+    },
+    "kv.onnx": {
+      "bytes": 695466246,
+      "sha256": "f114241e1471bd639ea8b7f74189f6630c08847369bfaeff71f7303d04c1a246"
+    },
+    "step.onnx": {
+      "bytes": 499493915,
+      "sha256": "e4fb732971a067098be3eaad3d7760b03604d9f4c363c10c1253f437d01c1627"
+    },
+    "flow.npz": {
+      "bytes": 298,
+      "sha256": "935ff275ffae6b33967e33a34be3e6c0a56ffbaffc2e354898305079ea1e727d"
+    },
+    "input.npz": {
+      "bytes": 695786,
+      "sha256": "c05f917f94560bdae221a9f0b51b94190462196e3c6ac19d9b21b16ed3106c2f"
+    },
+    "ring-bf16-reference.npz": {
+      "bytes": 32450,
+      "sha256": "7814d0db654b868617f851c6bc3f48b2b6872645ccea9bb110992165c46e4974"
+    },
+    "ring-fp32-reference.npz": {
+      "bytes": 32450,
+      "sha256": "ec80650a71885a4d5ea747c04d477da5d49dda3a32c84c121e8842aaaf430124"
+    },
+    "stats.npz": {
+      "bytes": 612,
+      "sha256": "f47be8c7c1f3511328ab574fcbfe3b4c1b3d524697d9b4ec4a245389896959dd"
+    }
+  }
+}

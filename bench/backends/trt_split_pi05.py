@@ -14,7 +14,7 @@ import numpy as np
 
 from ..obs import Observation
 from ..vendor.imaging import map_views
-from .base import Backend, InferResult
+from .base import Backend, InferResult, record_parity
 
 
 def _accumulate() -> str:
@@ -45,8 +45,8 @@ class TrtSplitPi05Backend(Backend):
         self.device = Pi05Device(self.bundle, self.engines, Ops(self.engines, self.cache_dir),
                                  graph=self.chain == "graph")
         self.fixture_parity = validate_fixtures(self.bundle, self.device)
-        if self.fixture_parity["status"] != "PASS":
-            raise ValueError(f"pi0.5 fixture parity failed: {self.fixture_parity['worst']}")
+        record_parity(self.fixture_parity, self.fixture_parity["status"] == "PASS",
+                      f"pi0.5 fixture parity failed: {self.fixture_parity.get('worst')}")
 
     def artifact_paths(self) -> dict[str, Path]:
         return {"bundle": self.bundle_dir}

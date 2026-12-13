@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Written for this repo (not vendored). The host loop follows smolvla_split.py and the
 # multi-camera prefix of backends/ort_split.py, which are the tested ORT implementation;
-# the engines, serial builds and fixture comparison are GR00T's (groot_trt.py).
+# the engines and serial builds are trt_runtime.py's, the fixture metrics parity.py's.
 # ─────────────────────────────────────────────────────────────────────────────
 """SmolVLA split-engine inference on the TensorRT runtime, numpy host glue.
 
@@ -27,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .groot_trt import FIXTURE_MAX_PCT_RANGE, FIXTURE_MIN_COSINE, _cmp
+from ..parity import chunk_metrics, fixture_report
 from .smolvla_split import (IMG_TOKENS, MAX_STATE_DIM, VLM_DIM, make_att_2d_masks,
                             resize_with_pad_uint8, sinusoidal_time_embedding)
 
@@ -190,12 +190,9 @@ def validate_fixture(bundle: Bundle, policy: Policy) -> dict:
     ids_match = bool(np.array_equal(ids, r["lang_tokens"])
                      and np.array_equal(mask, r["lang_masks"].astype(bool)))
     reports = {
-        "action": _cmp(act[:, 0], ref[:, 0]),
-        "chunk": _cmp(act, ref),
-        "image_preprocess": _cmp(pre, pix),
+        "action": chunk_metrics(act[:, 0], ref[:, 0]),
+        "chunk": chunk_metrics(act, ref),
+        "image_preprocess": chunk_metrics(pre, pix),
     }
-    ok = (reports["chunk"]["cosine"] >= FIXTURE_MIN_COSINE
-          and reports["chunk"]["max_pct_range"] <= FIXTURE_MAX_PCT_RANGE and ids_match)
-    return {"status": "PASS" if ok else "FAIL", "threshold": FIXTURE_MIN_COSINE,
-            "max_pct_range_threshold": FIXTURE_MAX_PCT_RANGE, "input_ids_match": ids_match,
-            "source": fx.get("source", "stock PyTorch float32"), "reports": reports}
+    return fixture_report(reports["chunk"], fx.get("source", "stock PyTorch float32"), ok=ids_match,
+                          input_ids_match=ids_match, reports=reports)

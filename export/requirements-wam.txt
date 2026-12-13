@@ -1,0 +1,10 @@
+-c constraints-wam.txt
+# World-action-model probes (scripts/wam). lerobot 0.7.1 ships the LaWAM and
+# Cosmos3-Edge policies; its transformers 5.22 cannot share a venv with the VLA exporters.
+lerobot[lawam,cosmos3]==0.7.1
+onnx==1.22.0
+onnxscript==0.7.1
+onnxruntime==1.28.0  # vla_common.fp16_mixed / fp32_accumulate; CPU build is enough
+
+torch==2.11.0
+torchvision==0.26.0

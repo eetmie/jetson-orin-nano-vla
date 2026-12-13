@@ -2,7 +2,7 @@
   "checkpoint": "jialei02/lawam-libero-sft-lerobot",
   "checkpoint_revision": "f3d7b131bf612127a6e384ea84f563bc23564832",
   "checkpoint_sha256": "ff0eb4a084a1b6c51fb2a0541ee258d12688ec3db83975b6d7edcc6c2f1adc54",
-  "lerobot_revision": "83883ae60a8e1682552b6853e4170c74d83a4525",
+  "lerobot_version": "0.7.1",
   "prompt": "Pick up the cube.",
   "rgb_views": 2,
   "resolution": [
@@ -19,81 +19,89 @@
   ],
   "files": {
     "dino.onnx": {
-      "bytes": 314852212,
-      "sha256": "2829f891074db11e689b7e4019dc3a50436c881f9aca5239a4f24cebf3c79758"
-    },
-    "lang0.onnx": {
-      "bytes": 407306607,
-      "sha256": "9e6808ceff40b165999d4f37487aa513424f3df020ed6f138508c1ccbea065c7"
-    },
-    "lang1.onnx": {
-      "bytes": 403952488,
-      "sha256": "cc32f78b5159a23662833fe3d35b076d1e6d9165c8559a462ba3266d4ea2b226"
-    },
-    "lang2.onnx": {
-      "bytes": 403952488,
-      "sha256": "3f763d2912a8e75d20808826ce74ebea669c61cb58d7a4c462a50d3cfaea0246"
-    },
-    "lang3.onnx": {
-      "bytes": 403957824,
-      "sha256": "7b8adcd0ef42898d6a6700d78bb8294477e8d654ba24bc6dcd8f8a5557289e13"
-    },
-    "latent.onnx": {
-      "bytes": 464723310,
-      "sha256": "c92c68c23f80cade1f228e89f722ec629a0703a27fa9b073b59cf3821fbccb7d"
-    },
-    "vis0.onnx": {
-      "bytes": 209028245,
-      "sha256": "2ccd90fe3cf47e311f69c9f32ae9a00711df155166cb5412eae1351d36c74c74"
-    },
-    "vis1.onnx": {
-      "bytes": 204830747,
-      "sha256": "0cf8af6b3149081558879b4fa062bb2c8b6f146a67e618b43ab8bdf4440a730e"
-    },
-    "vis2.onnx": {
-      "bytes": 204830747,
-      "sha256": "04fe00b40acd6e84bdb8e3c54908b5c584ae88f2fbaba9ddb185d113ee4352ac"
-    },
-    "vis3.onnx": {
-      "bytes": 204805820,
-      "sha256": "1d6541705db4743de9622547dcc8280db955f73e97fa545d1139ed8be2ce6b42"
-    },
-    "g0.onnx": {
-      "bytes": 117691666,
-      "sha256": "4021b348d2017cb50dcf8a05f1e94b06654d6638f366f0d9525fdad9c909a4ef"
-    },
-    "g1.onnx": {
-      "bytes": 115523918,
-      "sha256": "11ea1047303e90bb6bcdfce2d384473fcd16af5012e072877152751356b1c7a7"
-    },
-    "g2.onnx": {
-      "bytes": 115523918,
-      "sha256": "90cfd18a818587ff2bd7162c7c205198fe0528ae16e912192c5d42ce62cb28ca"
-    },
-    "g3.onnx": {
-      "bytes": 123994051,
-      "sha256": "8cdf8f737c4ec0641d51a5afd4ff5410583080e066b339da82481219e7f77096"
-    },
-    "input.npz": {
-      "bytes": 3936588,
-      "sha256": "a30be2e00f8c7395d50a97e1c55e8575e4cf459137887f8e53a8324dcbdaa7af"
+      "bytes": 157641689,
+      "sha256": "0785000d790130103fb13844c735ed97ee922db9f9d2522a9ceeea4bd5682984"
     },
     "fixture.npz": {
-      "bytes": 1228120,
-      "sha256": "0f3fa0b21dcd07ee803e34abaac4303913d639bf93b1deb7a15e8924affcefe3"
+      "bytes": 1139416,
+      "sha256": "8525b089920d1da771f8914152c0413e439848a919f7ce1238b4879319f2251a"
+    },
+    "g0.onnx": {
+      "bytes": 111413511,
+      "sha256": "1cf33d16570ff8e3c82a76b01f83fb453bfacd53c27f3574f1117470990cf774"
+    },
+    "g1.onnx": {
+      "bytes": 109244908,
+      "sha256": "90b538a0356d85f63277f7bd3ad33678c86993954da9b56cf8a46300394ed7dc"
+    },
+    "g2.onnx": {
+      "bytes": 109244908,
+      "sha256": "444743d92abdd51b3a10db5601417a4c121d596bf34a813673e28d87c42a5172"
+    },
+    "g3.onnx": {
+      "bytes": 117718623,
+      "sha256": "d3eed47a823961db23966fef1119dfd04f732bf58114dbb691e3dfc394515d18"
+    },
+    "input.npz": {
+      "bytes": 397398,
+      "sha256": "190f104828cc65542f4d350f3bc65768ea2cd5f0e32df0a79be0cff64a0baea7"
+    },
+    "kv.onnx": {
+      "bytes": 25218136,
+      "sha256": "e905098b25897d4699b3951f551494aa593ea6c7d3ea82d1235de45a64b874a9"
+    },
+    "lang0.onnx": {
+      "bytes": 404392839,
+      "sha256": "36126bb1da4c46813e5a9b1a276f5cdade5b01376213158e9b54a7217ea45f55"
+    },
+    "lang1.onnx": {
+      "bytes": 404059602,
+      "sha256": "6092f16b3a5bc12c6795714f5edc534a194620afa8aff88333543a9c14ddff47"
+    },
+    "lang2.onnx": {
+      "bytes": 404059602,
+      "sha256": "0757332e39b74d47477c2754e70a85b26907c091203f037327b1daf9a1202a7a"
+    },
+    "lang3.onnx": {
+      "bytes": 404067430,
+      "sha256": "946b7695aaa64abdbd58ba9710c8b4533281f24a67ec40c7c264a98a8d9edc39"
+    },
+    "latent.onnx": {
+      "bytes": 461159325,
+      "sha256": "411daf65de3bb2b689815a15258372740f61464d06428f3afc7ce4e43d8e5d1c"
     },
     "post.npz": {
       "bytes": 550,
       "sha256": "f4d3d85685e5c987733550ffa9d39f6d76cf139a23cc10dd4b9ea32cb78b4540"
     },
+    "ring-fp32-reference.npz": {
+      "bytes": 1856,
+      "sha256": "53e9f5c90dd234e8ff1e0cfd2bbb6f689e72ba9e9725abe2c89122a9735ab01e"
+    },
     "ring-reference.npz": {
       "bytes": 1856,
-      "sha256": "cdb93899e501b19adb0dbbb31ea37faf64d4858a40a3b187e7a5445ec3c416c8"
+      "sha256": "17db317f093fe6d3d6dea515fdbcdf8a84202d1174eb8312466a153d5e910fc0"
     },
     "ring-sdpa-reference.npz": {
       "bytes": 1856,
-      "sha256": "dd09f0ba89cd44ad8dcb945f65f27200acba959d5505fb427e2545a643363c2e"
+      "sha256": "ba1e4a451f4fc9ef6a83a97c41ba6cbc20a379fd5cbc38130505985253522b46"
+    },
+    "vis0.onnx": {
+      "bytes": 205966944,
+      "sha256": "eaa4c81b67851304b00e72fd3b4c9f56276be53ad702d36f3f8910f86e93c48c"
+    },
+    "vis1.onnx": {
+      "bytes": 203338469,
+      "sha256": "52615d03321a34c45839928ac44fb4f3d48864dcaac5278802f433a13de88f4a"
+    },
+    "vis2.onnx": {
+      "bytes": 203338469,
+      "sha256": "b2aeb997635894b68f5597ebeeea4b9cfe8326705b429d629f1bd975f295a10b"
+    },
+    "vis3.onnx": {
+      "bytes": 203313023,
+      "sha256": "e2b6873bd0fc30d11cea0828aaccc7738c0d890f0f866ac32a0f5411c4eb06a7"
     }
   },
-  "dino_export": "native BF16 autocast, torch.export ONNX"
+  "dino_export": "FP32 torch.export ONNX (dino_native.py --fp32), mixed FP16 like the other front-end graphs"
 }

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Create one exporter environment: export/setup.sh smolvla|xvla|groot|groot17
+# Create one exporter environment: export/setup.sh smolvla|xvla|groot|groot17|wam
 # ./export.sh calls this on first use. lerobot 0.5.1 (SmolVLA), 0.6.1 (X-VLA, EVO1,
-# pi0.5 base), and GR00T N1.6's and N1.7's transformers cannot share one environment.
+# pi0.5 base), 0.7.1 (the WAM probes in scripts/wam), and GR00T N1.6's and N1.7's
+# transformers cannot share one environment.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-FAMS=("$@"); [[ ${#FAMS[@]} -gt 0 ]] || { echo "usage: export/setup.sh smolvla|xvla|groot|groot17"; exit 2; }
+FAMS=("$@"); [[ ${#FAMS[@]} -gt 0 ]] || { echo "usage: export/setup.sh smolvla|xvla|groot|groot17|wam"; exit 2; }
 # uv's installer puts it in ~/.local/bin, which a shell opened before the install lacks.
 command -v uv >/dev/null || PATH="$HOME/.local/bin:$PATH"
 command -v uv >/dev/null || { echo "uv is missing: curl -LsSf https://astral.sh/uv/install.sh | sh"; exit 1; }

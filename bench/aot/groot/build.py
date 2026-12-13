@@ -10,7 +10,7 @@ def build_one(a):
     import tensorrt as trt
     import tensorrt.plugin as trtp
     import plugin
-    from bench.vendor.groot_trt import configure_accumulate
+    from bench.vendor.trt_runtime import configure_accumulate
     T=trt.LayerType
     logger=trt.Logger(trt.Logger.WARNING)
     builder=trt.Builder(logger)
@@ -270,7 +270,7 @@ def main():
     a=p.parse_args();a.bundle=a.bundle.expanduser().resolve();a.base_cache=a.base_cache.expanduser().resolve();a.out=a.out.expanduser().resolve()
     if a.graph:build_one(a);return
     if a.check_only:p.error("--check-only requires --graph")
-    from bench.vendor.groot_trt import _trt_version, _cudart_version
+    from bench.vendor.trt_runtime import _trt_version, _cudart_version
     stack=f"tensorrt={_trt_version()} cudart={_cudart_version()} opt_level=2 workspace_mb=512 strongly_typed"
     if a.accumulate != "auto":stack+=f" accumulate={a.accumulate}"
     validate_base(a.base_cache,a.bundle,a.accumulate,stack)

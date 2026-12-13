@@ -125,6 +125,23 @@ def main():
         kwargs={},
     )
     position_bias = (visual.pos_embed(ix) * wt[:, :, None]).sum(1).to(DT)
+    frames = torch.from_numpy(np.stack(fixture_obs().images)).cuda()
+
+    def patchify(f):
+        # [2, 256, 256, 3] HWC frames -> the processor's 512 patch rows, (c, kh, kw) each.
+        return f.reshape(2, 8, 2, 16, 8, 2, 16, 3).permute(0, 1, 4, 2, 5, 7, 3, 6).reshape(512, 768)
+
+    # vis0 normalizes uint8 frames through this table, which must give the processor's
+    # floats exactly. Both temporal patch slots hold the same frame, so the Conv3d patch
+    # embedding is one [768 -> 1024] GEMM with the slots' weights summed.
+    # Built on the CPU: CUDA divides by a scalar through its reciprocal, which rounds off.
+    lut = (2 * (torch.arange(256.0) / 255) - 1).cuda()
+    slots = pixels.view(512, 3, 2, 256)
+    assert torch.equal(slots[:, :, 0], slots[:, :, 1])
+    assert torch.equal(lut[patchify(frames).long()], slots[:, :, 0].reshape(512, 768))
+    proj = visual.patch_embed.proj
+    patch_w = proj.weight.sum(2).flatten(1).T.contiguous().to(DT)
+    patch_b = proj.bias.detach().to(DT)
 
     class VisionGroup(nn.Module):
         def __init__(self, i):
@@ -132,13 +149,12 @@ def main():
             self.i = i
             self.blocks = visual.blocks[6 * i : 6 * i + 6]
             self.merger = visual.deepstack_merger_list[i] if i < 3 else visual.merger
-            if i == 0:
-                self.patch = visual.patch_embed
 
         def forward(self, x):
-            x = x.to(DT)
             if self.i == 0:
-                x = self.patch(x) + position_bias
+                rows = torch.index_select(lut, 0, patchify(x.int()).flatten()).view(512, 768)
+                x = rows.to(DT) @ patch_w + patch_b + position_bias
+            x = x.to(DT)
             for block in self.blocks:
                 x = block(
                     x,
@@ -148,7 +164,7 @@ def main():
                 )
             return (x, self.merger(x)) if self.i < 3 else self.merger(x)
 
-    vision = pixels
+    vision = frames
     deep = []
     for i in range(4):
         outs = [f"v{i}", f"d{i}"] if i < 3 else ["merged"]
@@ -156,7 +172,7 @@ def main():
             f"vis{i}",
             VisionGroup(i),
             (vision,),
-            ["pixels" if i == 0 else f"v{i - 1}"],
+            ["frames" if i == 0 else f"v{i - 1}"],
             outs,
         )
         if i < 3:
@@ -164,6 +180,24 @@ def main():
             deep.append(d)
         else:
             vision = value
+
+    # The image tokens are contiguous runs of the fixed prompt. Writing them in with static
+    # slices keeps ScatterElements out of lang0: TensorRT copies its shapes to the host
+    # mid-engine, which stalls the stream and fails under CUDA graph capture.
+    runs = []
+    for i in img_indices.tolist():
+        if runs and runs[-1][1] == i:
+            runs[-1][1] = i + 1
+        else:
+            runs.append([i, i + 1])
+
+    def place(base, rows, add=False):
+        parts, k, end = [], 0, 0
+        for a, b in runs:
+            seg = rows[None, k : k + b - a]
+            parts += [base[:, end:a], base[:, a:b] + seg if add else seg]
+            k, end = k + b - a, b
+        return torch.cat(parts + [base[:, end:]], 1)
 
     class TextGroup(nn.Module):
         def __init__(self, start):
@@ -176,7 +210,7 @@ def main():
         def forward(self, x, *deep):
             x = x.to(DT)
             if self.start == 0:
-                x = torch.index_copy(fixed, 1, img_indices, x[None])
+                x = place(fixed, x)
             for j, l in enumerate(self.layers):
                 x = l(
                     x,
@@ -186,9 +220,7 @@ def main():
                     else None,
                 )
                 if self.start == 0 and j < 3:
-                    x = x + torch.index_copy(
-                        torch.zeros_like(x), 1, img_indices, deep[j][None].to(DT)
-                    )
+                    x = place(x, deep[j].to(DT), add=True)
             if self.start == 12:
                 x = self.norm(x)
             return x
@@ -230,8 +262,7 @@ def main():
     ctx = export("latent", Latent(), (ht, x), ["ht", "l3"], ["context"])
     np.savez(
         directory / "input.npz",
-        pixels=pixels.cpu().numpy(),
-        primary=primary.cpu().numpy(),
+        frames=frames.cpu().numpy(),
         reference=reference.float().cpu().numpy(),
         noise=(noise * (torch.arange(50, device=noise.device) < 8)[None, :, None])
         .half()

@@ -1,0 +1,60 @@
+{
+  "checkpoint": "haodongli/FAR",
+  "checkpoint_file": "LIBERO/I-JEPA-H.pt",
+  "checkpoint_revision": "4b9223238a007fe78e0db2b362133fd552419c3d",
+  "checkpoint_sha256": "82fed5a675630b7acc38d4024488d353d3f7747b8355319dc20978adcfcb55ee",
+  "encoder": "facebook/ijepa_vith14_22k",
+  "encoder_revision": "ba3c4513ca2b0f0c010f80ae2265b3dbe1083039",
+  "encoder_sha256": "a4f270231ec442c39788b175a982d7fae0b0ede990271604ec0e8ef6989ff478",
+  "source": "adobe-research/ASimpleWAM a606f7cb4bb980f4c1158eeaebf6c75d6f90d6a9",
+  "transformers_version": "5.22.2",
+  "task_id": 0,
+  "task": "open the middle drawer of the cabinet",
+  "rgb_views": 2,
+  "resolution": [
+    256,
+    256
+  ],
+  "action_shape": [
+    16,
+    7
+  ],
+  "files": {
+    "enc0.onnx": {
+      "bytes": 317625800,
+      "sha256": "5adeac50defa192a4641bda08384c01e336ce480981a5eb48322a17d25b38f05"
+    },
+    "enc1.onnx": {
+      "bytes": 315117771,
+      "sha256": "3b5ed0a96c100e5f8527d56b223141ba50af5a8ca8e08a66963edaf9c66ca84f"
+    },
+    "enc2.onnx": {
+      "bytes": 315117771,
+      "sha256": "32a9d1b61ab6a483e2e7c8a1ed9a13aab8df3039f132a33d311f00d83fe0139d"
+    },
+    "enc3.onnx": {
+      "bytes": 315141460,
+      "sha256": "25262c50bdbf25d154908476d513355712953b6994613afb26cd172ef94bac4b"
+    },
+    "head.onnx": {
+      "bytes": 752545267,
+      "sha256": "51d814f394b2afec01eb5a3d3da3ac04a7fc55d12e167e8cd1a222da287a8b7f"
+    },
+    "input.npz": {
+      "bytes": 394424,
+      "sha256": "62a02d254476dccbb50ef9e1151db8f211ee76dfe0b49af9ceeba86db933da42"
+    },
+    "ring-bf16-reference.npz": {
+      "bytes": 10946,
+      "sha256": "201175f2ba86603116def466c2e6b56c1490618399d7cf22d362637539fe395c"
+    },
+    "ring-fp32-reference.npz": {
+      "bytes": 10946,
+      "sha256": "415859658c377cec7e26a699364150642b01178f5ea4a03235ba5ed6973a283f"
+    },
+    "stats.npz": {
+      "bytes": 556,
+      "sha256": "f2f8810b2f6e11ba1074b04763b20ae068e8aa1fc05c904f727211222be54b57"
+    }
+  }
+}

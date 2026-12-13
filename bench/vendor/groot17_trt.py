@@ -1,8 +1,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # VENDORED from spark-projects @ c73dea0 — vla-onnx/groot/pipeline17.py
 #
-# GR00T N1.7 host glue for the split bundle. Engines, serial builds and the fixture
-# comparison are shared with N1.6 (groot_trt.py); only the bundle contract, the image
+# GR00T N1.7 host glue for the split bundle. The denoising loop is N1.6's (groot_trt.py),
+# engines and builds are trt_runtime.py's; the bundle contract, the image
 # preprocessing and the inference chain differ.
 # ─────────────────────────────────────────────────────────────────────────────
 """GR00T N1.7 split-engine inference on the TensorRT runtime, numpy host glue.
@@ -30,7 +30,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .groot_trt import FIXTURE_MAX_PCT_RANGE, FIXTURE_MIN_COSINE, _cmp, denoise
+from ..parity import chunk_metrics, fixture_report
+from .groot_trt import denoise
 from .imaging import lookup, normalize_table
 
 
@@ -202,14 +203,10 @@ def validate_fixture(bundle: Bundle, engines) -> dict:
     pre = np.stack([bundle.preprocess(np.ascontiguousarray(im)) for im in r["raw"]])
     used = bundle.b.get("action_used")
     reports = {
-        "action": _cmp(act[:, 0], ref[:, 0]),
-        "chunk": _cmp(act, ref),
-        "image_preprocess": _cmp(pre, pix),
+        "action": chunk_metrics(act[:, 0], ref[:, 0]),
+        "chunk": chunk_metrics(act, ref),
+        "image_preprocess": chunk_metrics(pre, pix),
     }
     if used:
-        reports["chunk_used_dims"] = _cmp(act[..., :used], ref[..., :used])
-    ok = (reports["chunk"]["cosine"] >= FIXTURE_MIN_COSINE
-          and reports["chunk"]["max_pct_range"] <= FIXTURE_MAX_PCT_RANGE)
-    return {"status": "PASS" if ok else "FAIL", "threshold": FIXTURE_MIN_COSINE,
-            "max_pct_range_threshold": FIXTURE_MAX_PCT_RANGE,
-            "source": fx.get("source", "stock PyTorch float32"), "reports": reports}
+        reports["chunk_used_dims"] = chunk_metrics(act[..., :used], ref[..., :used])
+    return fixture_report(reports["chunk"], fx.get("source", "stock PyTorch float32"), reports=reports)

@@ -50,8 +50,9 @@ class GenBlock(nn.Module):
         # K/V head j, so they ride along the sequence axis of a single 8-head attention.
         n = q.shape[2]
         q = q.reshape(1, 8, 2 * n, 128)
-        # Keep softmax reductions in float32 on both architectures.
-        s = F.scaled_dot_product_attention(q.float(), k.float(), v.float()).to(h.dtype)
+        # FP16: TensorRT fuses it into one MHA kernel with an FP32 softmax, 14 % faster per
+        # chunk than FP32 attention, at ring parity 0.99998 instead of 0.99999.
+        s = F.scaled_dot_product_attention(q.half(), k.half(), v.half()).to(h.dtype)
         x = x + self.out(s.reshape(1, 16, n, 128).transpose(1, 2).reshape(1, -1, 2048))
         return x + self.mlp(self.norm2(x))
 

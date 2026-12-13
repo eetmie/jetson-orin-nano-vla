@@ -21,7 +21,7 @@ import plugin
 from candidate_cache import sha256, verify_candidate
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from bench.vendor.groot_trt import configure_accumulate
+from bench.vendor.trt_runtime import configure_accumulate
 
 p=argparse.ArgumentParser()
 p.add_argument('--mode',choices=['baseline','fp32','fp16','masked','trt-attention','triton-attention','triton-attention-aligned','triton-attention-native','triton-attention-flat','triton-attention-qkv'],required=True)

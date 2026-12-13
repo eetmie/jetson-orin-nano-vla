@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from bench import cli
-from bench.vendor import groot_trt
+from bench.vendor import trt_runtime
 from candidate import verify
 
 args = sys.argv[1:]
@@ -20,8 +20,8 @@ cache = Path(args[args.index('--cache-dir')+1]).expanduser().resolve()
 bundle = Path(args[args.index('--bundle')+1]).expanduser().resolve()
 manifest = verify(cache, bundle)
 # Report what the cache was built with (older caches predate the option: auto).
-groot_trt.ACCUMULATE = manifest.get('accumulate') or 'auto'
-original = groot_trt.prebuild_engines
+trt_runtime.ACCUMULATE = manifest.get('accumulate') or 'auto'
+original = trt_runtime.prebuild_engines
 
 
 def verified(b, cache_dir, *a, **kw):
@@ -32,7 +32,7 @@ def verified(b, cache_dir, *a, **kw):
     return original(b, cache_dir, *a, **kw)
 
 
-groot_trt.prebuild_engines = verified
+trt_runtime.prebuild_engines = verified
 from bench.backends.trt_split_evo1 import TrtSplitEvo1Backend
 meta = TrtSplitEvo1Backend.meta
 TrtSplitEvo1Backend.meta = lambda self: {**meta(self), 'experimental_triton': manifest,

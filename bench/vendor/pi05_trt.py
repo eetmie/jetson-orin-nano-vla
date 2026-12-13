@@ -3,7 +3,7 @@
 # pi05-spark-inference/prototype/pi05_fp16_full_20261010: build_template.py,
 # refit_pilot.py, run_full.py). Template builds with refit, the cudaMalloc allocator,
 # shared scratch and the inference chain are that tested implementation; here they sit
-# on groot_trt's Engines and trt_device's Device, so the chain is device-resident and
+# on trt_runtime's Engines and trt_device's Device, so the chain is device-resident and
 # replayable as a CUDA graph like the other families.
 # ─────────────────────────────────────────────────────────────────────────────
 """pi0.5 split inference on the TensorRT runtime: FP16 weights, refitted templates.
@@ -42,8 +42,9 @@ from pathlib import Path
 
 import numpy as np
 
-from .groot_trt import (Engines, _ck, _cmp, _cuda, _cudart_version, _malloc, _sha256,
-                        _trt_version)
+from ..parity import chunk_metrics, fixture_report, passes
+from .trt_runtime import (Engines, _ck, _cuda, _cudart_version, _malloc, _sha256,
+                          _trt_version)
 
 MIB = 1 << 20
 MASK_NEG = np.float32(-2.3819763e38)
@@ -353,7 +354,7 @@ def _allocator_class():
 
 
 class Pi05Engines(Engines):
-    """groot_trt.Engines over refitted copies of the kind templates."""
+    """trt_runtime.Engines over refitted copies of the kind templates."""
 
     def __init__(self, bundle: Bundle, cache_dir):
         import tensorrt as trt
@@ -604,21 +605,20 @@ def validate_fixtures(bundle: Bundle, device: Pi05Device) -> dict:
         pre = np.concatenate([bundle.preprocess(f[raw]) for raw in ("image", "wrist")])
         ref = np.concatenate([f["image_base_0_rgb"], f["image_left_wrist_0_rgb"]])
         r = {"fixture": path.stem,
-             "chunk_vs_fp16": _cmp(act, f["fp16_actions_normalized"]),
-             "chunk_vs_mixed": _cmp(act, f["actions"]),
-             "robot_vs_fp16": _cmp(robot, f["fp16_actions_robot"]),
-             "image_preprocess": _cmp(pre.astype(np.float32), ref)}
+             "chunk_vs_fp16": chunk_metrics(act, f["fp16_actions_normalized"]),
+             "chunk_vs_mixed": chunk_metrics(act, f["actions"]),
+             "robot_vs_fp16": chunk_metrics(robot, f["fp16_actions_robot"]),
+             "image_preprocess": chunk_metrics(pre.astype(np.float32), ref)}
         c = r["chunk_vs_fp16"]
         r["max_abs_vs_fp16"] = c["max_abs"]
-        ok &= c["cosine"] >= 0.99999 and c["max_abs"] <= 0.005
+        ok &= passes(c)
         reports.append(r)
     if not reports:
         return {"status": "MISSING"}
+    # The top-level metrics are the worst fixture's; the status covers every fixture.
     worst = min(reports, key=lambda r: r["chunk_vs_fp16"]["cosine"])
-    return {"status": "PASS" if ok else "FAIL",
-            "gate": "full normalized chunk vs the bundle's FP16 PyTorch reference: "
-                    "cosine >= 0.99999 and max |diff| <= 0.005",
-            "fixtures": len(reports), "worst": worst, "reports": reports}
+    return fixture_report(worst["chunk_vs_fp16"], "the bundle's FP16 PyTorch reference, normalized chunk",
+                          ok=ok, fixtures=len(reports), worst=worst, reports=reports)
 
 
 def _validate_lerobot(bundle: Bundle, device: Pi05Device) -> dict:
@@ -631,9 +631,9 @@ def _validate_lerobot(bundle: Bundle, device: Pi05Device) -> dict:
     the vision precision (FP16, FP32-residual, exact FP32) moved the PyTorch chunk's
     max error against stock between 0.0019 and 0.0076 (2026-10-12, three fixtures);
     the board's own drift traced to 1-2 FP16 steps in the SigLIP features, amplified by
-    18 language layers. So: cosine >= 0.99998, max |diff| <= 1 % of the stock chunk's
-    range, and a mean error at most twice the FP16 reference's own. The FP16-reference
-    comparison and this runtime's image preprocessing are reported, not gated."""
+    18 language layers. So the shared rule (bench/parity.py) against stock FP32. The mean
+    error relative to the FP16 reference's own, the FP16-reference comparison and this
+    runtime's image preprocessing are reported, not gated."""
     reports, ok = [], True
     for path in sorted((bundle.root / "fixtures").glob("fixture_*.npz")):
         f = np.load(path)
@@ -644,22 +644,20 @@ def _validate_lerobot(bundle: Bundle, device: Pi05Device) -> dict:
         robot = bundle.unnormalize(act[0])
         pre = np.concatenate([bundle.preprocess(raw) for raw in f["raw"]])
         r = {"fixture": path.stem, "prompt_tokens": int(ids.shape[1]), "prompt_matches_tokenizer": prompt_ok,
-             "chunk_vs_stock_fp32": _cmp(act, f["stock_actions"]),
-             "fp16_reference_vs_stock_fp32": _cmp(f["fp16_actions"], f["stock_actions"]),
-             "chunk_vs_fp16": _cmp(act, f["fp16_actions"]),
-             "robot_vs_stock_fp32": _cmp(robot, f["stock_robot"]),
-             "image_preprocess": _cmp(pre.astype(np.float32), f["pixels"])}
+             "chunk_vs_stock_fp32": chunk_metrics(act, f["stock_actions"]),
+             "fp16_reference_vs_stock_fp32": chunk_metrics(f["fp16_actions"], f["stock_actions"]),
+             "chunk_vs_fp16": chunk_metrics(act, f["fp16_actions"]),
+             "robot_vs_stock_fp32": chunk_metrics(robot, f["stock_robot"]),
+             "image_preprocess": chunk_metrics(pre.astype(np.float32), f["pixels"])}
         c, floor = r["chunk_vs_stock_fp32"], r["fp16_reference_vs_stock_fp32"]
         r["max_abs_vs_stock"] = c["max_abs"]
         r["mean_vs_fp16_reference_mean"] = c["mean_abs"] / floor["mean_abs"]
-        ok &= (prompt_ok and c["cosine"] >= 0.99998 and c["max_pct_range"] <= 1.0
-               and c["mean_abs"] <= 2 * floor["mean_abs"])
+        ok &= prompt_ok and passes(c)
         reports.append(r)
     if not reports:
         return {"status": "MISSING"}
+    # The top-level metrics are the worst fixture's; the status covers every fixture and
+    # also requires the board's prompt to equal LeRobot's tokenizer output.
     worst = min(reports, key=lambda r: r["chunk_vs_stock_fp32"]["cosine"])
-    return {"status": "PASS" if ok else "FAIL",
-            "gate": "board prompt == LeRobot tokenizer, and the full normalized chunk vs the stock "
-                    "FP32 policy: cosine >= 0.99998, max |diff| <= 1 % of range, mean |diff| <= 2x "
-                    "the bundle's FP16 split reference's",
-            "fixtures": len(reports), "worst": worst, "reports": reports}
+    return fixture_report(worst["chunk_vs_stock_fp32"], "stock FP32 LeRobot policy, normalized chunk",
+                          ok=ok, fixtures=len(reports), worst=worst, reports=reports)

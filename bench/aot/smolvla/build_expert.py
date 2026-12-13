@@ -16,7 +16,7 @@ import ffn_plugin
 from candidate_cache import sha256, verify_candidate
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from bench.vendor.groot_trt import configure_accumulate
+from bench.vendor.trt_runtime import configure_accumulate
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--mode', choices=['baseline','ffn'], required=True)

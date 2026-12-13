@@ -13,13 +13,14 @@ from pathlib import Path
 
 import numpy as np
 
+from ..parity import chunk_metrics, passes
 from ..obs import Observation
-from .base import Backend, InferResult, load_stats
+from .base import Backend, InferResult, record_parity, load_stats
 
 
 def _accumulate() -> str:
-    from ..vendor import groot_trt
-    return groot_trt.ACCUMULATE
+    from ..vendor import trt_runtime
+    return trt_runtime.ACCUMULATE
 
 
 class TrtSplitSmolVLABackend(Backend):
@@ -37,7 +38,7 @@ class TrtSplitSmolVLABackend(Backend):
         self.engines = None
 
     def load(self) -> None:
-        from ..vendor.groot_trt import Engines, prebuild_engines
+        from ..vendor.trt_runtime import Engines, prebuild_engines
         from ..vendor.smolvla_trt import Bundle, Policy, validate_fixture
 
         self.bundle = Bundle(self.bundle_dir)
@@ -49,16 +50,15 @@ class TrtSplitSmolVLABackend(Backend):
         self.engines = Engines(self.bundle, self.cache_dir)
         self.policy = Policy(self.bundle, self.engines.run)
         self.fixture_parity = validate_fixture(self.bundle, self.policy)
-        if self.fixture_parity["status"] != "PASS":
-            raise ValueError(f"SmolVLA fixture parity failed: {self.fixture_parity}")
+        record_parity(self.fixture_parity, self.fixture_parity["status"] == "PASS",
+                      f"SmolVLA fixture parity failed: {self.fixture_parity}")
         if self.chain != "host":
             self._load_device()
             self.engines.release_buffers()
 
     def _load_device(self) -> None:
         """The device-resident chain must reproduce the host chain on the fixture inputs."""
-        from ..vendor.groot_trt import _cmp
-        from ..vendor.trt_device import SmolVLADevice
+        from ..vendor.vla_device import SmolVLADevice
         from ..vendor.trt_ops import Ops
 
         b, p = self.bundle, self.policy
@@ -72,7 +72,7 @@ class TrtSplitSmolVLABackend(Backend):
                         r["noise"])
         dev = self.device.infer([pix[i:i + 1] for i in range(len(pix))], lang, state,
                                 r["noise"], key=("fixture",))
-        rep = _cmp(dev, host)
+        rep = chunk_metrics(dev, host)
         rep["identical"] = bool(np.array_equal(dev, host))
         # The uint8 path must give the vision engine the host conversion's exact floats.
         from ..vendor.smolvla_split import resize_pad_canvas, siglip_normalize
@@ -87,11 +87,10 @@ class TrtSplitSmolVLABackend(Backend):
         if not np.array_equal(gpu, siglip_normalize(canvas)):
             raise ValueError("GPU uint8 -> SigLIP conversion differs from the host one")
         self.fixture_parity["gpu_image_conversion"] = "identical to host"
-        ok = _cmp(dev, r["action_pred"])
+        ok = chunk_metrics(dev, r["action_pred"])
         self.fixture_parity["device_chain"] = {"vs_host_chain": rep, "chunk": ok}
-        if ok["cosine"] < self.fixture_parity["threshold"] or \
-                ok["max_pct_range"] > self.fixture_parity["max_pct_range_threshold"]:
-            raise ValueError(f"device chain fails the fixture: {ok}")
+        record_parity(self.fixture_parity, passes(ok),
+                      f"device chain fails the fixture: {ok}")
 
     def artifact_paths(self) -> dict[str, Path]:
         return {"bundle": self.bundle_dir}

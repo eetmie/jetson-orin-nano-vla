@@ -47,6 +47,13 @@ Not worth it: a custom GEMM for GR00T's DiT. A device-to-device copy reaches 96 
 TensorRT's M = 51 GEMMs already read weights at 86–91 GB/s. Sequence padding is free
 for the same reason in reverse: GEMM tile counts are equal at 291 and 320 rows.
 
+Not worth it: TensorRT 11.5 (pip `tensorrt-cu13`) in place of JetPack's 10.16. In paired
+60 s runs on the same bundles, SmolVLA and GR00T N1.6 were flat (104.0 → 104.2 ms,
+277.8 → 277.4 ms), π0.5 LIBERO was 2 % slower (452 → 461 ms), parity was unchanged and
+board RAM was 0.1–0.16 GB lower. The board's own TensorRT stays. Under TRT 11 an unset Dims
+(`reshape_dims`, slice `axes`) reads as `None` instead of raising `ValueError`, which
+breaks the AOT builders' shape emulation.
+
 ## Precision to keep in mind
 
 - TensorRT picks FP16-accumulating GEMM tactics for many layers (`h16816gemm`,
@@ -64,7 +71,7 @@ for the same reason in reverse: GEMM tile counts are equal at 291 and 320 rows.
   Cast(FP32) → MatMul → Cast(FP16). The operands are FP16 values, so the products are
   exact, and TensorRT turns the pattern into FP16-input / FP32-accumulate tensor-core
   kernels (`f16f16_f16f32`, `s16816gemm`). **This is now the default for every engine**
-  (`groot_trt.accumulate_fp32`, applied at build time; `bench trt-split --accumulate
+  (`trt_runtime.accumulate_fp32`, applied at build time; `bench trt-split --accumulate
   auto` and the AOT builders' `--accumulate auto` turn it off, and the two are
   cached separately). It also clears TF32, so FP32 graphs run in real FP32.
   `python -m vla_common.fp32_accumulate` does the same to an ONNX bundle.
@@ -79,7 +86,7 @@ for the same reason in reverse: GEMM tile counts are equal at 291 and 320 rows.
 
   X-VLA's GEMMs were already mostly FP32-accumulating, hence the small change there.
 
-- `groot_trt.build_one` leaves TF32 enabled, so FP32 engines (projectors) run TF32;
+- `trt_runtime.build_one` leaves TF32 enabled, so FP32 engines (projectors) run TF32;
   `pi05_trt` clears it.
 - A replacement kernel that reproduces the ONNX order literally can be **less** accurate
   than TensorRT's own fused attention. The exported graphs round Q·Kᵀ and the scale to

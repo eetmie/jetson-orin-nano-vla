@@ -41,7 +41,7 @@ Mostly untested, experimental. [Benchmark scripts](scripts/wam/)
 
 Both machines need [uv](https://docs.astral.sh/uv/): `curl -LsSf https://astral.sh/uv/install.sh | sh`
 
-Most of the models are too big to build as a single "monolithic" TensorRT engine on 8 GB, so here the export splits each policy into several ONNX graphs (vision, language, denoise, ...). The Jetson builds them into engines one piece at a time. At run time `bench/backends/` and `bench/vendor/trt_device.py` chain the engines together on the GPU and replay the chain as one CUDA graph. The export itself runs on a PC because it needs the whole FP32 policy in memory, though I have not tested to export directly on the Jetson. Might work with small mods, but will prob take a long time haha.
+Most of the models are too big to build as a single "monolithic" TensorRT engine on 8 GB, so here the export splits each policy into several ONNX graphs (vision, language, denoise, ...). The Jetson builds them into engines one piece at a time. At run time `bench/backends/` and `bench/vendor/vla_device.py` (on the model-agnostic `trt_runtime.py` and `trt_device.py`) chain the engines together on the GPU and replay the chain as one CUDA graph. The export itself runs on a PC because it needs the whole FP32 policy in memory, though I have not tested to export directly on the Jetson. Might work with small mods, but will prob take a long time haha.
 
 **1. Export** on your PC (Linux, enough RAM for the FP32 policy):
 
@@ -71,8 +71,10 @@ git clone https://github.com/eetmie/jetson-orin-nano-vla && cd jetson-orin-nano-
 ./run.sh ~/smolvla
 ```
 
+The same command runs the experimental world-action-model bundles from [scripts/wam](scripts/wam/README.md).
 The first run builds the engines for that bundle (5-15 minutes) and caches them; later
-runs start in seconds. For numbers comparable to the table, run `./tune-board.sh` first:
+runs start in seconds. A build stops if the board passes 7.5 GB in use, before it can
+freeze. For numbers comparable to the table, run `./tune-board.sh` first:
 it sets MAXN_SUPER and pins the clocks, then offers to keep them pinned at every boot
 and to boot without the desktop. It changes nothing else.
 
@@ -81,10 +83,14 @@ and to boot without the desktop. It changes nothing else.
 | `--duration-s N` | benchmark length, default 300 |
 | `--baseline` | plain TensorRT engines, without the Triton kernels |
 | `--rebuild` | discard this bundle's cached engines |
+| `--model M` | for a bundle that does not say which model it is (`python -m bench models`) |
 
 Each run writes one JSON with the latency distribution and per-stage timings, RAM,
 CPU/GPU load, power per rail, temperatures, the clocks the board actually ran at,
 throttle events, parity against the stock policy, and package versions.
+Parity is measured, not enforced: if the fixture misses the gate (cosine 0.9999, every
+action within 1 % of the chunk's range; the same rule for every model, `bench/parity.py`), the benchmark still runs, its result says FAIL,
+and `run.sh` warns and exits with status 1.
 Custom shapes use compatible AOT kernels when available and otherwise select native
 TensorRT automatically. The result records the custom checkpoint and its dimensions.
 
@@ -99,6 +105,7 @@ results/             the runs behind the table
 ```
 
 How the speed was found, and what did not work: [docs/optimization.md](docs/optimization.md). There is still plenty to tune, good enough for my use!
+INT8 is measured but not used yet (up to ~40 % faster, accuracy not there): [docs/int8.md](docs/int8.md).
 
 ## Thanks
 

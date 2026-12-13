@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -51,6 +52,16 @@ class Backend:
 
 
 # ── bundle plumbing ──────────────────────────────────────────────────────────
+
+def record_parity(report: dict, passed: bool, message: str) -> None:
+    """Parity is measured, not enforced: a miss marks the report FAIL and warns, and the
+    benchmark still runs. run.sh prints the status and exits non-zero on a FAIL."""
+    if passed:
+        return
+    if report.get("status") in (None, "PASS"):     # MISSING stays MISSING
+        report["status"] = "FAIL"
+    print(f"WARNING: {message}", file=sys.stderr, flush=True)
+
 
 def load_export_info(bundle: Path) -> dict:
     for name in ("export_info.json", "bundle.json"):

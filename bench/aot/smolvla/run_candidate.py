@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 from bench import cli
-from bench.vendor import groot_trt
+from bench.vendor import trt_runtime
 from candidate_cache import verify_candidate
 
 args=sys.argv[1:]
@@ -28,10 +28,10 @@ cache=Path(args[args.index('--cache-dir')+1]).expanduser().resolve()
 bundle_dir=Path(args[args.index('--bundle')+1]).expanduser().resolve()
 manifest=verify_candidate(cache,bundle_dir)
 # Report what the cache was built with (older caches predate the option: auto).
-groot_trt.ACCUMULATE=manifest.get('expert_accumulate') or manifest.get('accumulate') or 'auto'
+trt_runtime.ACCUMULATE=manifest.get('expert_accumulate') or manifest.get('accumulate') or 'auto'
 source=bundle_dir/'smolvlm_vision.onnx'
 # No plugin, Torch or Triton import: the serialized AOT engine must stand alone.
-original=groot_trt.prebuild_engines
+original=trt_runtime.prebuild_engines
 
 def verified_candidate(bundle,cache_dir,*args,**kwargs):
     if Path(cache_dir).expanduser().resolve()==cache:
@@ -40,7 +40,7 @@ def verified_candidate(bundle,cache_dir,*args,**kwargs):
         return {}
     return original(bundle,cache_dir,*args,**kwargs)
 
-groot_trt.prebuild_engines=verified_candidate
+trt_runtime.prebuild_engines=verified_candidate
 from bench.backends.trt_split_smolvla import TrtSplitSmolVLABackend
 meta=TrtSplitSmolVLABackend.meta
 if trim_heap:

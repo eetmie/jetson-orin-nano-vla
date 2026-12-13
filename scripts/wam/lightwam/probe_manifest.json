@@ -1,0 +1,72 @@
+{
+  "checkpoint": "l1ziang/lightwam-checkpoints",
+  "checkpoint_file": "lightwam_libero_goal/checkpoints/weights/step_060000.pt",
+  "checkpoint_revision": "7cc8593fb95423a9cfbb93f82c95c2fa7d5357bd",
+  "checkpoint_sha256": "0c40ca8159536308b04bd5b91463555ab3d4fca573a030db687c45d1ad09e01b",
+  "vae": "Wan-AI/Wan2.1-T2V-1.3B",
+  "vae_file": "Wan2.1_VAE.pth",
+  "vae_revision": "37ec512624d61f7aa208f7ea8140a131f93afc9a",
+  "vae_sha256": "38071ab59bd94681c686fa51d75a1968f64e470262043be31f7a094e442fd981",
+  "text_cache": "l1ziang/lightwam-offline-cache (dataset) text_embeds_cache/libero.tar",
+  "text_cache_revision": "995bd27d4848cf5b0afefb4d33657ae127205076",
+  "text_cache_sha256": "ae31d979571db0ce81144b20fdc2a928388dadfe306c05aaad01c0762bc71691",
+  "text_cache_entry": "a867f9dc708a8c86dfe51d03407eb776c82b931a1f2d31b29bb8d13959cd1715.t5_len128.wan21t2v13b.pt",
+  "text_cache_entry_sha256": "7aa3203f6fe890508e6967c3f1d28cff7750f9a842768885ea5de817767854fb",
+  "source": "L1ziang/Light-WAM db7d05e724f3eac2d4f0c9c3ac727fe93a44d727",
+  "task": "open the middle drawer of the cabinet",
+  "rgb_views": 2,
+  "resolution": [
+    256,
+    256
+  ],
+  "action_shape": [
+    32,
+    7
+  ],
+  "files": {
+    "vae.onnx": {
+      "bytes": 39110087,
+      "sha256": "56051f124b4b95e74724d34f45bdd08365f6a707632f1f30c8c54908a479c1c2"
+    },
+    "dit0.onnx": {
+      "bytes": 482602532,
+      "sha256": "2c9b525eae9392724483d73fc2aea8847ca6240f2138eb191ce309696d024cee"
+    },
+    "dit1.onnx": {
+      "bytes": 466604620,
+      "sha256": "cff7366d10381e4fc072a1feaad0c45c400488a04ab882ab0c7c792bd4b63043"
+    },
+    "dit2.onnx": {
+      "bytes": 465010736,
+      "sha256": "e47f605d9c42c782240017b81cb7987b60bdf10814bc43075beed6e60f184c6b"
+    },
+    "dit3.onnx": {
+      "bytes": 466604741,
+      "sha256": "a131a9b563ead1aa2363ff78929e98b30b362274228e9a8a4466578b113b5cbd"
+    },
+    "dit4.onnx": {
+      "bytes": 466604873,
+      "sha256": "d3833909264c6ab1908fd880cbe2889e9ccc3ec502972fdd4183b10ffa1de687"
+    },
+    "head.onnx": {
+      "bytes": 624407150,
+      "sha256": "2e7eac3b033eea02b688816bb15432bf3c8ba42b359be0834d06c4e8a6818052"
+    },
+    "input.npz": {
+      "bytes": 2493052,
+      "sha256": "c1c1fbf32ed6b6538a621ca4cfcb1dc0a854fa7bc54c06c4354f575a71abac72"
+    },
+    "ring-bf16-reference.npz": {
+      "bytes": 18114,
+      "sha256": "9990f5b4584942716bef06b9f139d1f136095f0296e22af037ee28695e0c5f8b"
+    },
+    "ring-fp32-reference.npz": {
+      "bytes": 18114,
+      "sha256": "9d5c5e967b8dfebb49471d3b87737d51d349e5191d906f6711ca5c39fbdd61c2"
+    },
+    "stats.npz": {
+      "bytes": 564,
+      "sha256": "ff4de6389f0ceebf56309987633c331096daec1d0e9af87d3a68c4c0ee044e19"
+    }
+  }
+}

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 @dataclass
 class ModelSpec:
     key: str
-    family: str                       # smolvla | xvla | evo1 | groot | pi05
+    family: str                       # smolvla | xvla | evo1 | groot | pi05 | wam
     label: str
     checkpoint: str                   # what ./export.sh <key> exports by default
     tokenizer: str = "bundle"         # HF id, or "bundle": shipped in the export
@@ -82,6 +82,17 @@ REGISTRY: dict[str, ModelSpec] = {s.key: s for s in (
         task="pick up the red block",
         chunk_size=50, num_steps=10, state_dim=32, action_dim=32, image_views=3,
     ),
+    # World-action models: one benchmark module each under scripts/wam (see its README);
+    # their bundles carry wam.json naming the model.
+    *(ModelSpec(key=key, family="wam", label=label, checkpoint=checkpoint,
+                extras={"module": f"scripts.wam.{folder}.benchmark"})
+      for key, label, checkpoint, folder in (
+          ("lawam-libero", "LaWAM LIBERO", "jialei02/lawam-libero-sft-lerobot", "lawam"),
+          ("far-libero", "FAR LIBERO (I-JEPA-H)", "haodongli/FAR", "far"),
+          ("lewam-robotwin", "LeWAM RoboTwin (I-JEPA-H)", "XuejiFang/LeWAM", "lewam"),
+          ("lightwam-libero", "Light-WAM LIBERO-Goal (Wan2.1)", "l1ziang/lightwam-checkpoints", "lightwam"),
+          ("cosmos3-edge-libero", "Cosmos3-Edge LIBERO", "lerobot/Cosmos3-Edge-Policy-LIBERO", "cosmos3_edge"),
+      )),
 )}
 
 

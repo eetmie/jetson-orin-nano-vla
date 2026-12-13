@@ -12,14 +12,15 @@ from pathlib import Path
 
 import numpy as np
 
+from ..parity import chunk_metrics, passes
 from ..obs import Observation
 from ..vendor.imaging import map_views
-from .base import Backend, InferResult
+from .base import Backend, InferResult, record_parity
 
 
 def _accumulate() -> str:
-    from ..vendor import groot_trt
-    return groot_trt.ACCUMULATE
+    from ..vendor import trt_runtime
+    return trt_runtime.ACCUMULATE
 
 
 class TrtSplitXVLABackend(Backend):
@@ -35,7 +36,7 @@ class TrtSplitXVLABackend(Backend):
         self.engines = None
 
     def load(self) -> None:
-        from ..vendor.groot_trt import Engines, prebuild_engines
+        from ..vendor.trt_runtime import Engines, prebuild_engines
         from ..vendor.xvla_trt import Bundle, validate_fixture
 
         self.bundle = Bundle(self.bundle_dir)
@@ -45,16 +46,15 @@ class TrtSplitXVLABackend(Backend):
         self.built = prebuild_engines(self.bundle, self.cache_dir)
         self.engines = Engines(self.bundle, self.cache_dir)
         self.fixture_parity = validate_fixture(self.bundle, self.engines)
-        if self.fixture_parity["status"] != "PASS":
-            raise ValueError(f"X-VLA fixture parity failed: {self.fixture_parity}")
+        record_parity(self.fixture_parity, self.fixture_parity["status"] == "PASS",
+                      f"X-VLA fixture parity failed: {self.fixture_parity}")
         if self.chain != "host":
             self._load_device()
             self.engines.release_buffers()
 
     def _load_device(self) -> None:
         """The device-resident chain must reproduce the host chain on the fixture inputs."""
-        from ..vendor.groot_trt import _cmp
-        from ..vendor.trt_device import XVLADevice
+        from ..vendor.vla_device import XVLADevice
         from ..vendor.trt_ops import Ops
         from ..vendor.xvla_trt import infer
 
@@ -65,13 +65,12 @@ class TrtSplitXVLABackend(Backend):
                 r["proprio"].astype(np.float32), r["x1"])
         host = infer(self.bundle, self.engines.run, *args)
         dev = self.device.infer(*args)
-        rep = _cmp(dev, host)
+        rep = chunk_metrics(dev, host)
         rep["identical"] = bool(np.array_equal(dev, host))
-        ok = _cmp(dev, r["action_pred"])
+        ok = chunk_metrics(dev, r["action_pred"])
         self.fixture_parity["device_chain"] = {"vs_host_chain": rep, "chunk": ok}
-        if ok["cosine"] < self.fixture_parity["threshold"] or \
-                ok["max_pct_range"] > self.fixture_parity["max_pct_range_threshold"]:
-            raise ValueError(f"device chain fails the fixture: {ok}")
+        record_parity(self.fixture_parity, passes(ok),
+                      f"device chain fails the fixture: {ok}")
 
     def artifact_paths(self) -> dict[str, Path]:
         return {"bundle": self.bundle_dir}

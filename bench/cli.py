@@ -169,12 +169,12 @@ def _finish(args, backend, r: Resolved) -> int:
 
 def trt_backend(args, r: Resolved, bundle: Path):
     """The trt-split backend for a resolved model."""
-    from .vendor import groot_trt
-    groot_trt.ACCUMULATE = getattr(args, "accumulate", None) or groot_trt.ACCUMULATE
+    from .vendor import trt_runtime
+    trt_runtime.ACCUMULATE = getattr(args, "accumulate", None) or trt_runtime.ACCUMULATE
     # groot-n16-base keeps the directory its published run used.
     # FP32 accumulation (the default) gets its own directory, so engines built with
     # TensorRT's own choice (--accumulate auto) stay valid where they always were.
-    suffix = "" if groot_trt.ACCUMULATE == "auto" or r.family == "pi05" else f"-{groot_trt.ACCUMULATE}acc"
+    suffix = "" if trt_runtime.ACCUMULATE == "auto" or r.family == "pi05" else f"-{trt_runtime.ACCUMULATE}acc"
     cache = args.cache_dir or str(Path(DEFAULT_CACHE).parent / (
         ("groot-trt" if args.model == "groot-n16-base" else f"{args.model}-trt") + suffix))
     if r.family == "groot":
@@ -211,7 +211,7 @@ def cmd_trt_split(args) -> int:
 
 def cmd_models(args) -> int:
     for s in models.REGISTRY.values():
-        print(f"{s.key:16} {s.label:28} {s.checkpoint}")
+        print(f"{s.key:20} {s.label:31} {s.checkpoint}")
     return 0
 
 

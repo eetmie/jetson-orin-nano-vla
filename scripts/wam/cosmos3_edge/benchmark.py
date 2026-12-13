@@ -1,27 +1,29 @@
-"""Execute a fixed-prompt joint video/action Cosmos3 Edge pack."""
+"""Benchmark the fixed-prompt joint video/action Cosmos3-Edge LIBERO bundle on a Jetson."""
 
-import argparse
-import json
+import os
 import time
-from pathlib import Path
-from types import SimpleNamespace
-import numpy as np
-from rgb import prepare_canvas
-from bench.vendor.groot_trt import Engines
-from bench.vendor.trt_device import DevBuf, Device
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # as published: canvas resize on one BLAS thread
+import numpy as np  # noqa: E402
+
+from scripts.wam.cosmos3_edge.rgb import prepare_canvas  # noqa: E402
+
 from bench.backends.base import Backend, InferResult
 from bench.obs import SyntheticObs
-from bench.runner import run_benchmark, write_result
+from bench.vendor.trt_device import DevBuf
+from scripts.wam.probe import fixture_parity, load_device, main, ring_row
 
 GROUPS = [f"group{i:02d}" for i in range(14)]
+STAGES = ["vae", "first", *GROUPS, "last", "combine"]
 
 
 class Edge(Backend):
     name = "cosmos3-edge-libero-trt-poc"
     noise_injected = True
 
-    def __init__(self, root):
-        self.root = root
+    def __init__(self, root, engines):
+        self.root, self.engines = root, engines
+        self.parity = {}
         self.ring_parity = {}
 
     def load(self):
@@ -32,11 +34,9 @@ class Edge(Backend):
         with np.load(self.root / "observations.npz") as f:
             self.resize = {k: f[k] for k in ("xi", "yi", "xw", "yw", "canvas_hw")}
             self.lo, self.hi = f["lo"], f["hi"]
-        with np.load(self.root / "ring-reference.npz") as f:
-            self.references = {k: f[k].astype(np.float64) for k in f.files}
-        names = ["vae", "first", *GROUPS, "last", "combine"]
-        eng = Engines(SimpleNamespace(names=names), self.root)
-        d = self.d = Device(eng)
+        with np.load(self.root / "ring-reference.npz") as f:  # keys "0", "bf16/0", ...
+            self.references = {k: f[k] for k in f.files}
+        d = self.d = load_device(self.root, self.engines, STAGES)
         self.canvas = d.buf_for("vae", "canvas")
         self.condition = d.buf_for("vae", "condition")
         first = d.spec("first")
@@ -88,6 +88,9 @@ class Edge(Backend):
         self.sample()
         d.sync()
         self.graph = d.capture(self.sample)
+        self.infer(source()[0])  # ring observation 0 is the fixture
+        self.parity = fixture_parity(self.fixture_action, self.references["0"],
+                                     "FP32 stock Cosmos3-Edge 16x10 action chunk, observation 0")
 
     def sample(self):
         for k in self.steps:
@@ -105,10 +108,12 @@ class Edge(Backend):
     def infer(self, obs):
         start = time.perf_counter()
         canvas = prepare_canvas(obs.images, self.resize)
+        prepared = time.perf_counter()
         self.d.upload(self.canvas, canvas)
         self.d.enqueue("vae", dict(canvas=self.canvas, condition=self.condition))
         self.d.download(self.condition)
         self.d.sync()
+        encoded = time.perf_counter()
         z = self.condition.host()
         T, H, W = map(int, self.grid)
         h, w = H // 2, W // 2
@@ -127,20 +132,20 @@ class Edge(Backend):
         self.d.launch(self.graph)
         self.d.sync()
         action = self.actions.host()[0, :, :10].copy()
+        if obs.index == 0:
+            self.fixture_action = action
         key = str(obs.index)
-        if key in self.references and key not in self.ring_parity:
-            got = action.ravel().astype(np.float64)
-            row = {}
-            for name, ref in (("fp32", key), ("bf16", "bf16/" + key)):
-                want = self.references[ref].ravel()
-                row[name + "_cosine"] = float(
-                    got @ want / (np.linalg.norm(got) * np.linalg.norm(want))
-                )
-                row[name + "_max_abs"] = float(np.abs(got - want).max())
-            row["fp32_pass"] = row["fp32_cosine"] >= 0.99999
-            self.ring_parity[key] = row
+        if key in self.references and obs.index not in self.ring_parity:
+            self.ring_parity[obs.index] = ring_row(action, self.references[key],
+                                                   bf16=self.references["bf16/" + key])
         chunk = (action + 1) * 0.5 * (self.hi - self.lo) + self.lo
-        return InferResult(chunk, {"total": (time.perf_counter() - start) * 1000})
+        end = time.perf_counter()
+        return InferResult(chunk, {
+            "total": (end - start) * 1000,
+            "preprocess": (prepared - start) * 1000,
+            "vae": (encoded - prepared) * 1000,
+            "denoise": (end - encoded) * 1000,
+        })
 
     def meta(self):
         return {
@@ -151,19 +156,14 @@ class Edge(Backend):
             "prompt_KV": "precomputed for fixed text",
             "canvas": "resize, composite and normalize in timed call",
             "output": "quantile-unnormalized 10D policy actions",
+            "fixture_parity": self.parity,
             "ring_parity": self.ring_parity,
             "ring_reference": "stock policy FP32 (config default) and BF16, same noise",
         }
 
 
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("root", type=Path)
-    ap.add_argument("--iters", type=int, default=3)
-    ap.add_argument("--platform", required=True)
-    args = ap.parse_args()
-    root = args.root.resolve()
-    src = SyntheticObs(
+def source():
+    return SyntheticObs(
         task="Pick up the cube.",
         chunk_size=16,
         state_dim=8,
@@ -172,25 +172,7 @@ if __name__ == "__main__":
         w=256,
         n_views=2,
     )
-    report = run_benchmark(
-        Edge(root),
-        src,
-        iters=args.iters,
-        duration_s=300 if args.platform == "jetson" else None,
-        warmup=0,
-        idle_s=2,
-        fps=20,
-        save_chunks=2,
-    )
-    write_result(report, root / (args.platform + "-full.json"))
-    print(
-        json.dumps(
-            {
-                k: report.get(k)
-                for k in ("status", "error", "latency_ms", "chunk_shape", "measurement")
-            }
-        ),
-        flush=True,
-    )
-    if report["status"] != "ok":
-        raise RuntimeError(report.get("traceback"))
+
+
+if __name__ == "__main__":
+    main(Edge, source(), STAGES, __doc__, warmup=0, idle_s=2, save_chunks=2)

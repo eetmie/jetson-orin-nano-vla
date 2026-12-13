@@ -94,5 +94,63 @@ class PlanTests(unittest.TestCase):
             self.assertEqual(bench[bench.index("--cache-dir") + 1], "/c/baseline-cache")
 
 
+    def test_wam_builds_then_benchmarks_its_module(self):
+        stages, bench = self.plan("far-libero", optimized=False)
+        self.assertEqual(stages, [("TensorRT engines", Path("/c/engines"),
+                                   [run.sys.executable, "-m", "scripts.wam.far.benchmark", "/b",
+                                    "--engines", "/c/engines", "--build-only"])])
+        self.assertEqual(bench[1:4], ["-m", "scripts.wam.far.benchmark", "/b"])
+        self.assertEqual(bench[bench.index("--out") + 1], "/c/out.json")
+
+
+class WamBundleTests(unittest.TestCase):
+    def test_sealed_bundle_is_detected_and_valid(self):
+        from scripts.wam.seal import seal
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "enc0.onnx").write_bytes(b"x")
+            seal(Path(d), "far-libero")
+            self.assertEqual(run.detect_model(Path(d)), "far-libero")
+            self.assertEqual(run.validate_bundle("far-libero", Path(d), False), {"model": "far-libero"})
+            (Path(d) / "enc0.engine").write_bytes(b"stale")      # nothing may be added after sealing
+            with self.assertRaisesRegex(ValueError, "not in the bundle manifest"):
+                run.validate_bundle("far-libero", Path(d), False)
+            with self.assertRaisesRegex(ValueError, "names far-libero"):
+                run.validate_bundle("lewam-robotwin", Path(d), False)
+
+
+class CacheKeyTests(unittest.TestCase):
+    def rel(self, model):
+        return {p.relative_to(run.ROOT).as_posix() for p in run.build_sources(model)}
+
+    def test_key_covers_the_build_code_only(self):
+        groot = self.rel("groot-n16-base")
+        for need in ("bench/vendor/trt_runtime.py", "bench/vendor/trt_ops.py", "bench/vendor/groot_trt.py",
+                     "bench/aot/groot/build.py", "bench/aot/groot/kernels.py", "uv.lock"):
+            self.assertIn(need, groot)
+        for runtime_only in ("bench/runner.py", "bench/cli.py", "bench/vendor/pi05_trt.py",
+                             "bench/vendor/vla_device.py", "bench/backends/trt_split_groot.py"):
+            self.assertNotIn(runtime_only, groot)
+
+    def test_imports_are_followed_into_functions_and_siblings(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "a.py").write_text("def f():\n    import b\n")
+            (Path(d) / "b.py").write_text("from bench.vendor import trt_runtime\n")
+            self.assertEqual({p.name for p in run.imported([Path(d) / "a.py"])},
+                             {"a.py", "b.py", "__init__.py", "trt_runtime.py"})
+
+
+class SummaryTests(unittest.TestCase):
+    def test_parity_fail_is_reported_and_returns_false(self):
+        from bench.parity import fixture_report
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "r.json"
+            fp = fixture_report({"cosine": 0.99, "max_abs": 1, "mean_abs": 0.1, "max_pct_range": 3}, "stock")
+            out.write_text(json.dumps({"label": "x", "status": "ok", "meta": {"fixture_parity": fp}}))
+            self.assertFalse(run.summarize(out))
+            fp = fixture_report({"cosine": 1.0, "max_abs": 0, "mean_abs": 0, "max_pct_range": 0}, "stock")
+            out.write_text(json.dumps({"label": "x", "status": "ok", "meta": {"fixture_parity": fp}}))
+            self.assertTrue(run.summarize(out))
+
+
 if __name__ == "__main__":
     unittest.main()

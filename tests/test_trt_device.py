@@ -14,7 +14,8 @@ from unittest.mock import Mock
 import numpy as np
 
 from bench.vendor.evo1_trt import causal_mask
-from bench.vendor.trt_device import Device, Evo1Device, SmolVLADevice, XVLADevice
+from bench.vendor.trt_device import Device
+from bench.vendor.vla_device import Evo1Device, SmolVLADevice, XVLADevice
 
 
 class FakeCuda:

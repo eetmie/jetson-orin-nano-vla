@@ -114,6 +114,38 @@ def _saved_by_index(result: dict) -> dict[int, np.ndarray]:
             for index, chunk in zip(indices, chunks)}
 
 
+# The one parity rule, for every VLA and WAM bundle and for `bench report`: the full action
+# chunk against its reference, by cosine and by max |diff| as % of the reference's range.
+PARITY_MIN_COSINE = 0.9999
+PARITY_MAX_PCT_RANGE = 1.0
+
+
+def chunk_metrics(actual, reference) -> dict:
+    """Cosine, max/mean |diff| and max |diff| as % of the reference's range."""
+    a, b = np.asarray(actual, np.float64).ravel(), np.asarray(reference, np.float64).ravel()
+    d = np.abs(a - b)
+    rng = float(b.max() - b.min()) or 1.0
+    return {"cosine": float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b))),
+            "max_abs": float(d.max()), "mean_abs": float(d.mean()),
+            "max_pct_range": float(d.max() / rng * 100)}
+
+
+def passes(m: dict, min_cosine: float = PARITY_MIN_COSINE,
+           max_pct_range: float = PARITY_MAX_PCT_RANGE) -> bool:
+    return m["cosine"] >= min_cosine and m["max_pct_range"] <= max_pct_range
+
+
+def fixture_report(chunk: dict, reference: str, ok: bool | None = None, **details) -> dict:
+    """A result's `meta.fixture_parity`, the same layout for every model: the status and
+    the gated chunk's metrics first, then the thresholds, what the chunk was compared
+    against, and model-specific details. `ok` adds model-specific conditions to the rule."""
+    ok = passes(chunk) if ok is None else ok and passes(chunk)
+    return {"status": "PASS" if ok else "FAIL",
+            **{k: chunk[k] for k in ("cosine", "max_abs", "mean_abs", "max_pct_range")},
+            "threshold": PARITY_MIN_COSINE, "max_pct_range_threshold": PARITY_MAX_PCT_RANGE,
+            "reference": reference, **details}
+
+
 def cosine(a: np.ndarray, b: np.ndarray) -> float:
     a, b = a.reshape(-1), b.reshape(-1)
     na, nb = np.linalg.norm(a), np.linalg.norm(b)
@@ -216,8 +248,8 @@ def compare(ref: dict, cand: dict) -> dict:
             "first_action_max_abs_diff": float(
                 f"{np.abs(a[:, 0] - b[:, 0]).max():.3e}"),
         })
-        ok = (out["cosine_min"] >= 0.999
-              and out["max_abs_diff_pct_of_range"] <= 1.0)
+        ok = (out["cosine_min"] >= PARITY_MIN_COSINE
+              and out["max_abs_diff_pct_of_range"] <= PARITY_MAX_PCT_RANGE)
         out["verdict"] = "PASS" if ok else "FAIL"
     else:
         out["mode"] = "distribution only (noise not injectable in one backend)"

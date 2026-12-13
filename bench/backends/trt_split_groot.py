@@ -8,14 +8,15 @@ from pathlib import Path
 
 import numpy as np
 
+from ..parity import chunk_metrics, passes
 from ..obs import Observation
 from ..vendor.imaging import map_views
-from .base import Backend, InferResult
+from .base import Backend, InferResult, record_parity
 
 
 def _accumulate() -> str:
-    from ..vendor import groot_trt
-    return groot_trt.ACCUMULATE
+    from ..vendor import trt_runtime
+    return trt_runtime.ACCUMULATE
 
 
 class TrtSplitGrootBackend(Backend):
@@ -35,7 +36,7 @@ class TrtSplitGrootBackend(Backend):
         self.n17 = schema.startswith("groot-n1.7-split/")
 
     def load(self) -> None:
-        from ..vendor.groot_trt import Engines, prebuild_engines
+        from ..vendor.trt_runtime import Engines, prebuild_engines
 
         if self.n17:
             from ..vendor.groot17_trt import Bundle, FrameHistory, validate_fixture
@@ -55,16 +56,16 @@ class TrtSplitGrootBackend(Backend):
             load_step_constants(self.bundle, self.cache_dir)
         self.engines = Engines(self.bundle, self.cache_dir, skip=self.bundle.mod)
         self.fixture_parity = validate_fixture(self.bundle, self.engines)
-        if self.fixture_parity["status"] != "PASS":
-            raise ValueError(f"GR00T fixture parity failed: {self.fixture_parity}")
+        record_parity(self.fixture_parity, self.fixture_parity["status"] == "PASS",
+                      f"GR00T fixture parity failed: {self.fixture_parity}")
         if self.chain != "host":
             self._load_device()
             self.engines.release_buffers()
 
     def _load_device(self) -> None:
         """The device-resident chain must reproduce the host chain on the fixture inputs."""
-        from ..vendor.groot_trt import _cmp, infer
-        from ..vendor.trt_device import Groot16Device
+        from ..vendor.groot_trt import infer
+        from ..vendor.vla_device import Groot16Device
 
         if self.n17:
             return self._load_device17()
@@ -73,20 +74,18 @@ class TrtSplitGrootBackend(Backend):
         args = (r["pixel_values"].astype(np.float32), r["state"], r["noise"])
         host = infer(self.bundle, self.engines.run, *args)
         dev = self.device.infer(*args)
-        rep = _cmp(dev, host)
+        rep = chunk_metrics(dev, host)
         rep["identical"] = bool(np.array_equal(dev, host))
-        ok = _cmp(dev, r["action_pred"])
+        ok = chunk_metrics(dev, r["action_pred"])
         self.fixture_parity["device_chain"] = {"vs_host_chain": rep, "chunk": ok}
-        if ok["cosine"] < self.fixture_parity["threshold"] or \
-                ok["max_pct_range"] > self.fixture_parity["max_pct_range_threshold"]:
-            raise ValueError(f"device chain fails the fixture: {ok}")
+        record_parity(self.fixture_parity, passes(ok),
+                      f"device chain fails the fixture: {ok}")
 
     def _load_device17(self) -> None:
         """Fixture check through the device history: the fixture's earlier frame is fed
         first, then its current frame one lag later, so the history slot must pick it."""
         from ..vendor.groot17_trt import _unpatchify, encode_frames, infer
-        from ..vendor.groot_trt import _cmp
-        from ..vendor.trt_device import Groot17Device
+        from ..vendor.vla_device import Groot17Device
 
         b, lag = self.bundle, self.history.lag_s
         self.device = Groot17Device(b, self.engines, lag, graph=self.chain == "graph")
@@ -100,17 +99,16 @@ class TrtSplitGrootBackend(Backend):
                                            for f in frames], r["state"], r["noise"])
         self.device.infer(frames[0], r["state"], r["noise"], 0.0)
         dev, age = self.device.infer(frames[1], r["state"], r["noise"], lag)
-        rep = _cmp(dev, host)
+        rep = chunk_metrics(dev, host)
         rep["identical"] = bool(np.array_equal(dev, host))
-        ok = _cmp(dev, r["action_pred"])
+        ok = chunk_metrics(dev, r["action_pred"])
         self.fixture_parity["device_chain"] = {"vs_host_chain": rep, "chunk": ok,
                                                "history_age_s": age}
         # Start the benchmark with an empty history, like the host chain.
         from ..vendor.groot17_trt import FrameHistory
         self.device.history = FrameHistory(lag)
-        if ok["cosine"] < self.fixture_parity["threshold"] or \
-                ok["max_pct_range"] > self.fixture_parity["max_pct_range_threshold"]:
-            raise ValueError(f"device chain fails the fixture: {ok}")
+        record_parity(self.fixture_parity, passes(ok),
+                      f"device chain fails the fixture: {ok}")
 
     def artifact_paths(self) -> dict[str, Path]:
         return {"bundle": self.bundle_dir}

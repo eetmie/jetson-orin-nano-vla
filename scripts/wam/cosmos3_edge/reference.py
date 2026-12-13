@@ -1,4 +1,4 @@
-"""Stock-policy action chunks for ring observations, with the noise run_full.py draws.
+"""Stock-policy action chunks for ring observations, with the noise benchmark.py draws.
 
 Writes pack/ring-reference.npz: "<index>" is the FP32 policy (the config default) and
 "bf16/<index>" the same policy stored in BF16, both normalized actions [16, 10].
@@ -44,7 +44,7 @@ for dtype in (torch.float32, torch.bfloat16):
         ids, mask = tok.encode([prompt.caption(obs.task, H, W, 0, 20)])
         grid = torch.tensor([[5, hw[0] // 16, hw[1] // 16]], device="cuda")
         T, gh, gw = 5, hw[0] // 16, hw[1] // 16
-        # run_full.py: patchified video noise from this generator, actions from the ring.
+        # benchmark.py: patchified video noise from this generator, actions from the ring.
         rng = np.random.default_rng([1234, index, 11])
         video = rng.standard_normal((1, T, (gh // 2) * (gw // 2), 192), dtype=np.float32)
         net = policy.model.network

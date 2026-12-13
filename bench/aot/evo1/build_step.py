@@ -21,7 +21,7 @@ import tensorrt.plugin as trtp
 import plugin
 from candidate import pin, sha256
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from bench.vendor.groot_trt import configure_accumulate
+from bench.vendor.trt_runtime import configure_accumulate
 
 p = argparse.ArgumentParser()
 p.add_argument('--mode', choices=['baseline', 'attention'], required=True)

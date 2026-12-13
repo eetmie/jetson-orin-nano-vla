@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Written for this repo (not vendored). The host loop follows evo1_split_ort.py, which is
-# the tested ORT implementation; the engines, serial builds and fixture comparison are
-# GR00T's (groot_trt.py).
+# the tested ORT implementation; the engines and serial builds are trt_runtime.py's,
+# the fixture metrics parity.py's.
 # ─────────────────────────────────────────────────────────────────────────────
 """EVO1 split-engine inference on the TensorRT runtime, numpy host glue.
 
@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .groot_trt import FIXTURE_MAX_PCT_RANGE, FIXTURE_MIN_COSINE, _cmp
+from ..parity import chunk_metrics, fixture_report
 from .imaging import lookup, map_views, normalize_table
 
 IMAGENET_MEAN = np.asarray((0.485, 0.456, 0.406), dtype=np.float32)
@@ -171,15 +171,11 @@ def validate_fixture(bundle: Bundle, engines) -> dict:
     ids_match = bool(np.array_equal(ids, r["input_ids"])
                      and np.array_equal(cmask, r["context_mask"].astype(bool)))
     reports = {
-        "action": _cmp(out["action"][:, 0], ref[:, 0]),
-        "chunk": _cmp(out["action"], ref),
-        "vision": _cmp(out["vision"], r["expected_vision"]),
-        "fused_valid": _cmp(out["fused"][valid], r["expected_fused"][valid]),
-        "image_preprocess": _cmp(bundle.preprocess(list(raw)), r["pixel_values"]),
+        "action": chunk_metrics(out["action"][:, 0], ref[:, 0]),
+        "chunk": chunk_metrics(out["action"], ref),
+        "vision": chunk_metrics(out["vision"], r["expected_vision"]),
+        "fused_valid": chunk_metrics(out["fused"][valid], r["expected_fused"][valid]),
+        "image_preprocess": chunk_metrics(bundle.preprocess(list(raw)), r["pixel_values"]),
     }
-    ok = (reports["chunk"]["cosine"] >= FIXTURE_MIN_COSINE
-          and reports["chunk"]["max_pct_range"] <= FIXTURE_MAX_PCT_RANGE and ids_match)
-    return {"status": "PASS" if ok else "FAIL", "threshold": FIXTURE_MIN_COSINE,
-            "max_pct_range_threshold": FIXTURE_MAX_PCT_RANGE, "input_ids_match": ids_match,
-            "source": fx.get("reference", "native LeRobot EVO1 float32"),
-            "reports": reports}
+    return fixture_report(reports["chunk"], fx.get("reference", "native LeRobot EVO1 float32"),
+                          ok=ids_match, input_ids_match=ids_match, reports=reports)
