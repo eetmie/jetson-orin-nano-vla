@@ -123,11 +123,10 @@ Vendored code, pinned commits and how to re-sync: [docs/vendored.md](docs/vendor
 
 ## Thanks
 
-To the teams behind [LeRobot and SmolVLA](https://github.com/huggingface/lerobot),
-[X-VLA](https://thu-air-dream.github.io/X-VLA/), [EVO-1](https://github.com/MINT-SJTU/Evo-1),
-[NVIDIA Isaac GR00T](https://github.com/NVIDIA/Isaac-GR00T) and
-[openpi](https://github.com/Physical-Intelligence/openpi) for sharing their models and code;
-to [FlashRT](https://github.com/flashrt-project/FlashRT) for optimization ideas; and to
+To the teams behind the models and their open-source code — the VLA families (SmolVLA,
+X-VLA, EVO-1, GR00T, π0.5) and the world-action models (LaWAM, FAR, LeWAM, Light-WAM,
+Cosmos3-Edge) in the tables above — for sharing their weights, code and checkpoints.
+To [FlashRT](https://github.com/flashrt-project/FlashRT) for optimization ideas, and to
 Jeremy Gracey's [triton-kernel-lab](https://github.com/JeremyGracey-AI/triton-kernel-lab)
 for the Orin Nano softmax the SmolVLA kernel started from.
 
