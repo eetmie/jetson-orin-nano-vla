@@ -2,10 +2,11 @@
 # Vendored from the author's fine-tuning pipeline: vla-onnx/xvla/export_split_onnx.py @ 3f7793d (robot-specific comments trimmed).
 """Export X-VLA as split ONNX graphs sized for the 8 GB Orin.
 
-See ../notes/split_design.md for the measured build-memory curve that sets the cut sizes.
-Short version: TRT's build peak is ~3.18 GB + 5.63 x (FP32 weight GB), so an engine must
-carry at most ~0.40 GB of weights (~100 M params) to build with real margin. X-VLA's three
-heavy components are all over that on their own, so each is split by parameter budget:
+The measured build-memory curve that sets the cut sizes lives in the upstream notes
+(vla-onnx/xvla/notes/split_design.md). Short version: TRT's build peak is ~3.18 GB +
+5.63 x (FP32 weight GB), so an engine must carry at most ~0.40 GB of weights (~100 M
+params) to build with real margin. X-VLA's three heavy components are all over that on
+their own, so each is split by parameter budget:
 
     vision (1.44 GB)  DaViT convs/blocks, flattened and packed; last chunk adds the projector
     text   (0.83 GB)  BART embedding + 12 encoder layers
@@ -18,8 +19,11 @@ not an approximation, because the sequence positions are fixed.
 Each graph is exported in its own subprocess: loading the policy costs ~3.5 GB on CPU and
 holding that alongside an export trace is what pushes this board into swap.
 
-    python tools/export_split_onnx.py --checkpoint models/xvla-base --domain-id 0
-    python tools/export_split_onnx.py --random-init --graphs vision   # smoke-test only
+    # from the repository root:
+    PYTHONPATH=export:export/xvla python export/xvla/export_split_onnx.py \
+        --checkpoint models/xvla-base --domain-id 0
+    PYTHONPATH=export:export/xvla python export/xvla/export_split_onnx.py \
+        --random-init --graphs vision   # smoke-test only
 """
 
 from __future__ import annotations
@@ -41,7 +45,7 @@ from bundle_contract import (SCHEMA_VERSION, build_processor_contract,
 
 GRAPHS = ("vision", "text_encoder", "cond", "denoise")
 
-# Per-engine FP32 weight budget, from tools/build_probe.py on this board. 0.40 GB built
+# Per-engine FP32 weight budget, from a build probe on this board. 0.40 GB built
 # with 1.69 GB of headroom; 0.60 GB finished with only 0.47 GB left.
 DEFAULT_BUDGET_GB = 0.40
 
@@ -781,7 +785,7 @@ def main() -> None:
     graphs = [g for meta_doc in meta_docs for g in meta_doc["graphs"]]
     # size_mb from the file ON DISK, not from _meta. The scratch files record what the
     # exporter wrote; a bundle can legitimately be rebuilt over graphs that were rewritten
-    # since -- tools/fp16_weights.py halves every one of them -- and then _meta's sizes are
+    # since -- `vla_common.fp16_weights` halves every one of them -- and then _meta's sizes are
     # a bundle that misreports its own footprint by 2x. Which is exactly the number someone
     # consults to ask whether it fits on an 8 GB board. params stay from _meta: those are a
     # property of the graph, unchanged by a weight cast.

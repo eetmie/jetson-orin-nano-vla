@@ -220,6 +220,112 @@ def cmd_env(args) -> int:
     return 0
 
 
+def _report_row(result: dict) -> dict:
+    """The fields `bench report` shows for one result JSON; missing stays None."""
+    latency = result.get("latency_ms") or {}
+    model = result.get("model") or {}
+    meta = result.get("meta") or {}
+    parity = meta.get("fixture_parity") or {}
+    return {
+        "file": result.get("_file"),
+        "label": result.get("label") or "",
+        "model": model.get("key") or model.get("profile") or result.get("backend") or "",
+        "status": result.get("status") or "unknown",
+        "p50_ms": latency.get("p50"),
+        "p95_ms": latency.get("p95"),
+        "hz": latency.get("hz_mean"),
+        "rss_after_load_mb": result.get("rss_after_load_mb"),
+        "drift_q4_vs_q1_pct": latency.get("drift_q4_vs_q1_pct"),
+        "fixture_parity": parity.get("status"),
+        "fixture_cosine": parity.get("cosine"),
+        "fixture_max_pct_range": parity.get("max_pct_range"),
+    }
+
+
+def _report_table(rows: list[dict]) -> str:
+    columns = [
+        ("label", "label", "left"),
+        ("model", "model", "left"),
+        ("status", "status", "left"),
+        ("p50_ms", "p50 ms", "right"),
+        ("p95_ms", "p95 ms", "right"),
+        ("hz", "Hz", "right"),
+        ("rss_after_load_mb", "RAM MB", "right"),
+        ("drift_q4_vs_q1_pct", "drift %", "right"),
+        ("fixture_parity", "parity", "left"),
+    ]
+    specs = {"p50_ms": ".2f", "p95_ms": ".2f", "hz": ".2f",
+             "rss_after_load_mb": ".0f", "drift_q4_vs_q1_pct": "+.1f"}
+
+    def cell(row: dict, key: str) -> str:
+        value = row.get(key)
+        if value is None:
+            return "-"
+        if isinstance(value, (int, float)):
+            return format(value, specs[key])
+        return str(value)
+
+    body = [[cell(row, key) for key, _, _ in columns] for row in rows]
+    widths = [max([len(title)] + [len(row[i]) for row in body])
+              for i, (_, title, _) in enumerate(columns)]
+
+    def line(cells: list[str]) -> str:
+        padded = [value.ljust(width) if align == "left" else value.rjust(width)
+                  for value, width, (_, _, align) in zip(cells, widths, columns)]
+        return "| " + " | ".join(padded) + " |"
+
+    out = [line([title for _, title, _ in columns]),
+           "|" + "|".join("-" * (width + 2) for width in widths) + "|"]
+    out.extend(line(row) for row in body)
+    return "\n".join(out)
+
+
+def cmd_report(args) -> int:
+    """Summarize result JSON files, optionally comparing every run to one reference."""
+    from .parity import ResultLoadError, load_results, parity_report
+
+    paths = [Path(path) for path in (args.paths or ["results"])]
+    try:
+        loaded = load_results(paths)
+    except ResultLoadError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    runs = [run for run in loaded
+            if run.get("label") or "latency_ms" in run or "status" in run]
+    skipped = len(loaded) - len(runs)
+    if skipped:
+        print(f"note: skipped {skipped} JSON file(s) that are not benchmark results",
+              file=sys.stderr)
+
+    rows = [_report_row(run) for run in runs]
+    comparisons = parity_report(runs, prefer_ref=args.reference) if args.reference else None
+
+    if args.json:
+        print(json.dumps({"runs": rows, "parity": comparisons}, indent=2, allow_nan=False))
+        if comparisons and "error" in comparisons:
+            print(f"error: {comparisons['error']}", file=sys.stderr)
+            return 1
+        return 0
+
+    print(_report_table(rows))
+    if comparisons:
+        if "error" in comparisons:
+            print(f"error: {comparisons['error']}", file=sys.stderr)
+            return 1
+        print(f"\nparity vs {comparisons['reference']}:")
+        for comparison in comparisons["comparisons"]:
+            verdict = comparison.get("verdict", "UNKNOWN")
+            if verdict in ("PASS", "FAIL"):
+                detail = (f"cosine_min={comparison.get('cosine_min')} "
+                          f"max_abs_diff_pct_of_range={comparison.get('max_abs_diff_pct_of_range')}")
+            else:
+                detail = comparison.get("reason") or ""
+            print(f"  {comparison.get('candidate')}: {verdict}"
+                  + (f"  ({detail})" if detail else ""))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
         prog="bench",
@@ -243,6 +349,14 @@ def main(argv=None) -> int:
     _add_model(p)
     _add_common(p)
     p.set_defaults(func=cmd_trt_split)
+
+    p = sub.add_parser("report", help="summarize result JSONs and compare runs")
+    p.add_argument("paths", nargs="*", default=["results"],
+                   help="result JSON files or directories (default: results/)")
+    p.add_argument("--reference", default=None,
+                   help="label of the reference run for the pairwise parity comparison")
+    p.add_argument("--json", action="store_true", help="print JSON instead of a table")
+    p.set_defaults(func=cmd_report)
 
     p = sub.add_parser("models", help="what can be benchmarked")
     p.set_defaults(func=cmd_models)

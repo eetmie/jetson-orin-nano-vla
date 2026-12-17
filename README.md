@@ -108,11 +108,18 @@ Note that cached models take quite bit of space once you start collecting them!
 ```
 export.sh, export/   PC: checkpoint -> ONNX bundle with the stock policy's reference actions
 run.sh, bench/       Jetson: TensorRT runtimes per model, bench/aot/ Triton kernels, the benchmark
+tools/               PC-side helpers that are not part of a run (e.g. extract_frames.py)
 results/             the runs behind the table
+docs/                board notes, the optimisation ledger, vendored provenance
 ```
+
+`python -m bench report results` prints a table of the saved runs; `--reference LABEL` adds a
+pairwise parity comparison against that run. `tools/extract_frames.py` builds a `frames/`
+directory for `bench trt-split --obs frames:DIR`.
 
 How the speed was found, and what did not work: [docs/optimization.md](docs/optimization.md). There is still plenty to tune, good enough for my use!
 INT8 is measured but not used yet (up to ~40 % faster, accuracy not there): [docs/int8.md](docs/int8.md).
+Vendored code, pinned commits and how to re-sync: [docs/vendored.md](docs/vendored.md).
 
 ## Thanks
 
